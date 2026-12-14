@@ -366,25 +366,34 @@ test('自动续传仍失败：按失败定案，记录带落盘字节真相（�
     }
   })
   try {
-    await assert.rejects(() => run({ url: `${s.base}/failed.bin`, output: out }), /退出码 7/)
-    // 服务器只应收到第一次 curl 调用的 4 次请求：之后（插件级续传及其内部重试）
-    // 全部被拒 —— 说明插件恰好自动续传了一次、没有失控地反复重试。
-    assert.equal(gets, 4, `第一次调用后不应有请求再到达服务器，实际 ${gets} 次`)
-    // 半包必须原样保留：独立的 curl 调用（-C -）在连接被拒之前不写输出文件
-    // （这是「可续传」承诺的物理根据）
-    assert.equal(readFileSync(out).length, PARTIAL)
-    const record = readTaskJsonByOutPath(out)
-    assert.ok(record, '轨道二任务快照应存在')
-    assert.equal(record.status, 'failed')
-    const journal = readLastJsonlByOutPath(out)
-    assert.ok(journal)
-    const msg = String(journal.msg)
-    assert.ok(msg.includes('退出码 7'), '失败文案应保留 curl 的失败原因')
-    assert.ok(
-      msg.includes(`已落盘 ${PARTIAL} / ${TOTAL} 字节`),
-      `失败记录必须写明落盘字节真相（已落盘 ${PARTIAL} / ${TOTAL} 字节），实际：${msg}`,
-    )
-    assert.ok(msg.includes('可续传'), '半包保留时应写明可续传')
+    // 这条用例会把服务器在 curl 内部重试耗尽后关掉，插件随后发起的那次自动续传
+    // 只剩「等待重试」的空档：期间没有任何 ref 句柄时，Node 会判定事件循环已空、
+    // 以 cancelledByParent 结束用例。挂一个 ref 心跳把事件循环按住，让下载流程自己
+    // 跑到终态（DSH 宿主里事件循环常驻，不存在这个问题）。
+    const keepAlive = setInterval(() => undefined, 50)
+    try {
+      await assert.rejects(() => run({ url: `${s.base}/failed.bin`, output: out }), /退出码 7/)
+      // 服务器只应收到第一次 curl 调用的 4 次请求：之后（插件级续传及其内部重试）
+      // 全部被拒 —— 说明插件恰好自动续传了一次、没有失控地反复重试。
+      assert.equal(gets, 4, `第一次调用后不应有请求再到达服务器，实际 ${gets} 次`)
+      // 半包必须原样保留：独立的 curl 调用（-C -）在连接被拒之前不写输出文件
+      // （这是「可续传」承诺的物理根据）
+      assert.equal(readFileSync(out).length, PARTIAL)
+      const record = readTaskJsonByOutPath(out)
+      assert.ok(record, '轨道二任务快照应存在')
+      assert.equal(record.status, 'failed')
+      const journal = readLastJsonlByOutPath(out)
+      assert.ok(journal)
+      const msg = String(journal.msg)
+      assert.ok(msg.includes('退出码 7'), '失败文案应保留 curl 的失败原因')
+      assert.ok(
+        msg.includes(`已落盘 ${PARTIAL} / ${TOTAL} 字节`),
+        `失败记录必须写明落盘字节真相（已落盘 ${PARTIAL} / ${TOTAL} 字节），实际：${msg}`,
+      )
+      assert.ok(msg.includes('可续传'), '半包保留时应写明可续传')
+    } finally {
+      clearInterval(keepAlive)
+    }
   } finally {
     await s.close()
   }

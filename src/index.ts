@@ -312,6 +312,105 @@ function renderOutcome(value: SmartDownloadOutcome): string {
       }${value.mirrorSkipped ? ` (${value.mirrorSkipped})` : ''}`
 }
 
+/**
+ * 结构化卡片元数据（0.3.0 `output.presentationMeta`）。
+ *
+ * 为什么不能只靠 `render` 的文本：0.3.0 的官方 Web 工具卡按
+ * `tool.call.toolview` 选择渲染器，卡片只能从「原始参数 + 结果 content + meta」
+ * 推导；中文 UI 不能去解析英文文案（文案是给模型看的，改一个字就会坏）。
+ * `presentationMeta` 是官方给业务插件留的结构化投影口，专门解决这件事。
+ *
+ * 约束：meta 会随会话事件持久化，所以只放卡片真正要显示的短字段；任务列表
+ * 截前 5 条，完整清单仍由 `download_status` 的文本/工具结果提供。
+ */
+type CardMetaValue = string | number | boolean | CardMetaValue[] | { [key: string]: CardMetaValue }
+
+/** 丢掉空字段后的元数据对象；返回类型可直接赋给 `JsonValue`。 */
+function cardMeta(fields: Record<string, CardMetaValue | undefined>): { [key: string]: CardMetaValue } {
+  const out: { [key: string]: CardMetaValue } = {}
+  for (const [key, value] of Object.entries(fields)) {
+    if (value === undefined || value === '') continue
+    out[key] = value
+  }
+  return out
+}
+
+/** 卡片标题用的文件名：优先落盘路径，其次 URL 末段。 */
+function cardName(preferredPath: string | undefined, url: string | undefined): string {
+  if (preferredPath) {
+    const base = path.basename(preferredPath)
+    if (base !== '') return base
+  }
+  if (!url) return ''
+  try {
+    return deriveFilenameFromUrl(url)
+  } catch {
+    return ''
+  }
+}
+
+/** smart_download 的卡片元数据（四支形态共用 `kind: 'download'`）。 */
+function downloadCardMeta(
+  args: SmartDownloadArgs,
+  value: SmartDownloadOutcome,
+): { [key: string]: CardMetaValue } {
+  if (isBackgroundResult(value)) {
+    return cardMeta({
+      kind: 'download',
+      status: 'background',
+      name: cardName(
+        ('output' in value ? value.output : undefined) ?? args.output,
+        ('url' in value ? value.url : undefined) ?? args.url,
+      ),
+      taskId: 'taskId' in value ? value.taskId : undefined,
+      batch: 'batch' in value ? value.batch : undefined,
+      count: 'count' in value ? value.count : undefined,
+    })
+  }
+  if ('results' in value) {
+    const first = args.targets && args.targets.length === 1 ? args.targets[0] : undefined
+    return cardMeta({
+      kind: 'download',
+      status: 'batch',
+      name: first ? cardName(first.output, first.url) : '',
+      count: value.results.length,
+      succeeded: value.succeeded,
+      failed: value.failed,
+      cancelled: value.cancelled,
+    })
+  }
+  return cardMeta({
+    kind: 'download',
+    status: value.skipped === true ? 'skipped' : value.success ? 'success' : 'failed',
+    name: cardName(value.path, args.url),
+    path: value.path,
+    size: value.size,
+    method: value.method,
+    sha256: value.sha256,
+    verifySkipped: value.verifySkipped,
+  })
+}
+
+/** download_status 的卡片元数据：只带前 5 条任务，完整清单仍在工具文本里。 */
+function statusCardMeta(value: DownloadStatusSnapshot): { [key: string]: CardMetaValue } {
+  return cardMeta({
+    kind: 'status',
+    total: value.total,
+    ok: value.ok,
+    tasks: value.tasks.slice(0, 5).map((task) =>
+      cardMeta({
+        id: task.id,
+        name: task.name,
+        pct: task.pct,
+        status: task.status,
+        spd: task.spd,
+        size: task.size,
+      }),
+    ),
+  })
+}
+
+
 export function apply(ctx: Context): void {
   // 启动清扫（1.9.3）：宿主崩溃 / 被杀会留下永远 running 的轨道二记录 —— 面板
   // 显示下载中、删除被 R8 拒、重试被 not-retryable 拒。上一次宿主的进程内注册
@@ -556,6 +655,9 @@ export function apply(ctx: Context): void {
             text: renderOutcome(value),
           },
         ],
+        // 0.3.0 官方 Web 工具卡的字段来源；0.2.x 宿主不认识这个键，会原样忽略。
+        presentationMeta: (args: SmartDownloadArgs, value: SmartDownloadOutcome) =>
+          downloadCardMeta(args, value),
       },
       async execute(
         args: SmartDownloadArgs,
@@ -726,6 +828,9 @@ export function apply(ctx: Context): void {
                     .join('\n')) + scanDiagnostic(value),
           },
         ],
+        // 0.3.0 官方 Web 工具卡的字段来源；0.2.x 宿主不认识这个键，会原样忽略。
+        presentationMeta: (_args: DownloadStatusArgs, value: DownloadStatusSnapshot) =>
+          statusCardMeta(value),
       },
       async execute(
         args: DownloadStatusArgs,

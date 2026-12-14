@@ -76,7 +76,7 @@ curl 7.81 按 `--fail` 报错（exit 22）。CI 的 curl 8.x 与本机 Windows 8
   选项名错了也看不出来。判 POSIX 行为必须上 Linux。
 - **`npm view` 有本地 metadata 缓存**：刚发布后仍显示旧版本是正常现象，以
   `https://registry.npmjs.org/-/package/@leisureyu%2Fdsh-smart-dl/dist-tags` 为准。
-- 全量套件在本机 2 核 Linux 上约 4 分钟（727 条）；CI 上约 2 分钟。
+- 全量套件在本机 2 核 Linux 上约 4 分钟（734 条）；CI 上约 2 分钟。
 - **push 走镜像偶发被拒**：`origin` 是 `https://ghfast.top/https://github.com/...`（全局
   `url.…insteadOf` 把 github.com 改写到这个镜像）。镜像有时对 `main` 返回
   `cannot lock ref 'refs/heads/main': is at <新 sha> but expected <旧 sha>`，此时

@@ -43,6 +43,9 @@ const pkg = JSON.parse(
 /** 0.2.0 的运行时版本，也是 DSH 0.2.0 桌面版实际报告的版本。 */
 const RUNTIME_0_2_0 = '0.2.0-rc.2'
 
+/** 0.3.0 的运行时版本；0.3 分支必须与 0.2 并行保留。 */
+const RUNTIME_0_3_0 = '0.3.0-rc.1'
+
 type Parsed = { nums: [number, number, number]; pre: string[] }
 
 function parse(v: string): Parsed {
@@ -137,6 +140,11 @@ test('compat: engines.dsh 声明了兼容范围（纯声明，不参与前置检
     true,
     `engines.dsh 未覆盖 ${RUNTIME_0_2_0}：${range}`,
   )
+  assert.equal(
+    satisfies(RUNTIME_0_3_0, range),
+    true,
+    `engines.dsh 未覆盖 ${RUNTIME_0_3_0}：${range}`,
+  )
 })
 
 test('compat: 每个 @deepseek-ai/dsh* peer 范围都放行 0.2.0-rc.2', () => {
@@ -158,18 +166,27 @@ test('compat: 每个 @deepseek-ai/dsh* peer 范围都放行 0.2.0-rc.2', () => {
   }
 })
 
-test('compat: peer 范围同时覆盖 0.1.7 / 0.1.8 / 0.2.x 三个分支', () => {
+test('compat: peer 范围同时覆盖 0.1.7 / 0.1.8 / 0.2.x / 0.3.x 四个分支', () => {
   const peers = pkg.peerDependencies ?? {}
   const dshPeers = Object.entries(peers).filter(([name]) =>
     name.startsWith('@deepseek-ai/dsh-'),
   )
-  const cases = ['0.1.7-rc.1', '0.1.8-rc.1', '0.2.0-rc.1', '0.2.0', '0.2.5']
+  const cases = [
+    '0.1.7-rc.1',
+    '0.1.8-rc.1',
+    '0.2.0-rc.1',
+    '0.2.0',
+    '0.2.5',
+    '0.3.0-rc.1',
+    '0.3.0',
+    '0.3.5',
+  ]
   for (const [name, range] of dshPeers) {
     for (const v of cases) {
       assert.equal(satisfies(v, range), true, `${name} 未覆盖 ${v}：${range}`)
     }
     // 下个预发布分支必须是明确排除的，否则「不兼容」这件事被无意中承诺掉了
-    assert.equal(satisfies('0.3.0-rc.1', range), false, `${name} 意外放行 0.3.0-rc.1`)
+    assert.equal(satisfies('0.4.0-0', range), false, `${name} 意外放行 0.4.0-0`)
   }
 })
 

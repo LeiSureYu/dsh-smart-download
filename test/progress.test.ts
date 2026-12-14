@@ -380,12 +380,18 @@ test('awaitFlush 超时发出 process.emitWarning（不再静默）', async () =
     warnings.push(`${(w as Error & { code?: string }).code ?? ''}:${w.message}`)
   }
   process.on('warning', onWarning)
+  // awaitFlush 的超时计时器是 unref 的（生产要求：不拖住宿主退出）。这条用例里
+  // 待写队列被故意设成永不完成，事件循环只剩那个 unref 计时器 —— Node 会认为
+  // 「已经没事可做」直接退出，测试就以 cancelledByParent 收场。挂一个 ref 的
+  // 心跳把事件循环按住，让超时路径能跑到 emitWarning。
+  const keepAlive = setInterval(() => undefined, 10)
   try {
     await r.awaitFlush(30)
     // process.emitWarning 是异步派发的（下一个 tick 才到 'warning' 监听器），
     // 因此必须让出一次事件循环再断言，否则会假阴性。
     await new Promise((resolve) => setImmediate(resolve))
   } finally {
+    clearInterval(keepAlive)
     process.off('warning', onWarning)
   }
 

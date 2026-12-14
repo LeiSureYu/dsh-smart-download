@@ -83,6 +83,7 @@ smart_download({ "url": "https://example.com/big.iso", "background": true })
 | 自动镜像按实测延迟排序（同源校验不变） | `mirror: "auto"` 默认行为 |
 | 一键重试全部失败项 | 下载管理器工具栏按钮 |
 | 后台执行 | `background: true` |
+| 官方工具卡（DSH 0.3.0） | 会话内按官方折叠行展示状态/文件名/大小/路径/摘要，展开可打开文件；0.2 自动退回浮层 + 管理器 |
 | 同名文件策略 | `ifExists: "overwrite" \| "skip" \| "rename"` |
 | 自定义请求头（凭证走 stdin，不进命令行） | `userAgent` / `referer` / `headers` |
 | 服务器文件名 / 磁盘空间预检 | 默认行为 |
@@ -165,7 +166,7 @@ smart_download(url, …)
 | 项目 | 要求 |
 | --- | --- |
 | Node.js | ≥ 22 |
-| DSH | 0.2.x 全系（0.1.7-rc.1 起的旧版也支持）；安装/版本要求见 [COMPATIBILITY.md](./docs/COMPATIBILITY.md) |
+| DSH | **0.3.0-rc.1 起已适配**；0.2.x 全系（含桌面版）与 0.1.7-rc.1 起的旧版同样支持；安装/版本要求见 [COMPATIBILITY.md](./docs/COMPATIBILITY.md) |
 
 ## 常见问题
 

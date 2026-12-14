@@ -200,6 +200,83 @@ function renderOutcome(value) {
         ? `Download skipped (already exists): ${value.path}${verifiedNote(value)}${value.mirrorSkipped ? ` (${value.mirrorSkipped})` : ''}`
         : `Download ${value.success ? 'succeeded' : 'failed'}${value.method ? ` via ${value.method}` : ''}${value.fellback && value.reason ? ` (fallback: ${value.reason})` : ''}${value.mirrored ? ' (via mirror)' : ''}${value.verifySkipped ? ` (${value.verifySkipped})` : ''}${verifiedNote(value)}${value.diskCheckSkipped ? ` (${value.diskCheckSkipped})` : ''}${value.mirrorSkipped ? ` (${value.mirrorSkipped})` : ''}`;
 }
+/** 丢掉空字段后的元数据对象；返回类型可直接赋给 `JsonValue`。 */
+function cardMeta(fields) {
+    const out = {};
+    for (const [key, value] of Object.entries(fields)) {
+        if (value === undefined || value === '')
+            continue;
+        out[key] = value;
+    }
+    return out;
+}
+/** 卡片标题用的文件名：优先落盘路径，其次 URL 末段。 */
+function cardName(preferredPath, url) {
+    if (preferredPath) {
+        const base = path.basename(preferredPath);
+        if (base !== '')
+            return base;
+    }
+    if (!url)
+        return '';
+    try {
+        return deriveFilenameFromUrl(url);
+    }
+    catch {
+        return '';
+    }
+}
+/** smart_download 的卡片元数据（四支形态共用 `kind: 'download'`）。 */
+function downloadCardMeta(args, value) {
+    if (isBackgroundResult(value)) {
+        return cardMeta({
+            kind: 'download',
+            status: 'background',
+            name: cardName(('output' in value ? value.output : undefined) ?? args.output, ('url' in value ? value.url : undefined) ?? args.url),
+            taskId: 'taskId' in value ? value.taskId : undefined,
+            batch: 'batch' in value ? value.batch : undefined,
+            count: 'count' in value ? value.count : undefined,
+        });
+    }
+    if ('results' in value) {
+        const first = args.targets && args.targets.length === 1 ? args.targets[0] : undefined;
+        return cardMeta({
+            kind: 'download',
+            status: 'batch',
+            name: first ? cardName(first.output, first.url) : '',
+            count: value.results.length,
+            succeeded: value.succeeded,
+            failed: value.failed,
+            cancelled: value.cancelled,
+        });
+    }
+    return cardMeta({
+        kind: 'download',
+        status: value.skipped === true ? 'skipped' : value.success ? 'success' : 'failed',
+        name: cardName(value.path, args.url),
+        path: value.path,
+        size: value.size,
+        method: value.method,
+        sha256: value.sha256,
+        verifySkipped: value.verifySkipped,
+    });
+}
+/** download_status 的卡片元数据：只带前 5 条任务，完整清单仍在工具文本里。 */
+function statusCardMeta(value) {
+    return cardMeta({
+        kind: 'status',
+        total: value.total,
+        ok: value.ok,
+        tasks: value.tasks.slice(0, 5).map((task) => cardMeta({
+            id: task.id,
+            name: task.name,
+            pct: task.pct,
+            status: task.status,
+            spd: task.spd,
+            size: task.size,
+        })),
+    });
+}
 export function apply(ctx) {
     // 启动清扫（1.9.3）：宿主崩溃 / 被杀会留下永远 running 的轨道二记录 —— 面板
     // 显示下载中、删除被 R8 拒、重试被 not-retryable 拒。上一次宿主的进程内注册
@@ -425,6 +502,8 @@ export function apply(ctx) {
                     text: renderOutcome(value),
                 },
             ],
+            // 0.3.0 官方 Web 工具卡的字段来源；0.2.x 宿主不认识这个键，会原样忽略。
+            presentationMeta: (args, value) => downloadCardMeta(args, value),
         },
         async execute(args, exec) {
             // 0a. 带宽上限与单条目超时：非法值都在**发起任何请求之前**拒绝（同一套做法）。
@@ -574,6 +653,8 @@ export function apply(ctx) {
                             .join('\n')) + scanDiagnostic(value),
                 },
             ],
+            // 0.3.0 官方 Web 工具卡的字段来源；0.2.x 宿主不认识这个键，会原样忽略。
+            presentationMeta: (_args, value) => statusCardMeta(value),
         },
         async execute(args, exec) {
             // 纯只读：不写文件、不联网。

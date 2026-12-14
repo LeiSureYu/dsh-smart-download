@@ -1032,15 +1032,18 @@ test('面板：apply 注册了 overlay 面板 + main 页面 + 侧边栏入口 + 
     layout: { selectPanel: () => undefined },
   })
 
-  // 三个 slot 都要在：浮层（只播报）、main 页面（管理器）、侧边栏入口。
+  // 五个 slot 都要在：浮层（只播报）、main 页面（管理器）、侧边栏入口，
+  // 以及 0.3.0 官方工具卡的两个 keyed toolview。
   assert.deepEqual(
     registered.map((r) => `${r.name}#${r.id ?? r.key ?? ''}`),
     [
       'shell.overlay#smartdl.progress',
       'main#smartdl.downloads',
       'sidebar.panellist#smartdl.downloads',
+      'tool.call.toolview#smart_download',
+      'tool.call.toolview#download_status',
     ],
-    'overlay 条目 id 必须保持不变；管理器走 main keyed slot；入口走侧边栏',
+    'overlay 条目 id 必须保持不变；管理器走 main keyed slot；入口走侧边栏；工具调用走官方 toolview',
   )
   // main 的 key 必须与侧边栏入口的 id 相同 —— 这是「点入口能选中这个面板」的前提
   // （dsh-client-ui-layout：selectPanel(key)，key 不存在会抛错并保留当前面板）。
@@ -1062,6 +1065,8 @@ test('面板：apply 注册了 overlay 面板 + main 页面 + 侧边栏入口 + 
   assert.ok(labels.includes('dsh-smart-dl: shell.overlay progress pill'))
   assert.ok(labels.includes('dsh-smart-dl: main downloads page'))
   assert.ok(labels.includes('dsh-smart-dl: sidebar downloads entry'))
+  assert.ok(labels.includes('dsh-smart-dl: smart_download tool card'))
+  assert.ok(labels.includes('dsh-smart-dl: download_status tool card'))
   assert.ok(labels.includes('dsh-smart-dl: dictionaries'))
   assert.equal(
     labels.includes('dsh-smart-dl: session header entry'),
@@ -2598,8 +2603,9 @@ test('管理器：已完成的行不显示 ETA（剩余 0s 是噪声）', async 
 })
 
 test('管理器（视觉）：完成态必须是绿色，且与取消/中性色明显不同', async () => {
-  // 回归护栏：宿主没有 success 语义变量，曾用 label-secondary 顶替，结果完成态
-  // 和取消态一样是灰色 —— 用户分不出来。语义色必须自己取，不能被中性变量绑架。
+  // 回归护栏：0.2 的宿主没有 success 语义变量，曾用 label-secondary 顶替，结果
+  // 完成态和取消态一样是灰色 —— 用户分不出来。0.3 给了 state-success-primary，
+  // 完成态优先读它，老宿主回退到固定的绿；两种都必须与取消态不同。
   const { request } = serve([
     managedTask({ id: 'c1', status: 'completed', pct: 100 }),
     managedTask({ id: 'cc1', status: 'cancelled', pct: 10 }),
@@ -2618,7 +2624,11 @@ test('管理器（视觉）：完成态必须是绿色，且与取消/中性色�
     const dots = findAll(tree, (el) => el.props?.['data-dsh-smart-dl'] === 'status-dot')
     const done = (dots[0].props?.style as { background?: string }).background ?? ''
     const cancelled = (dots[1].props?.style as { background?: string }).background ?? ''
-    assert.equal(done, '#16a34a', '完成态必须是绿色（固定语义色，不走宿主中性变量）')
+    assert.match(
+      done,
+      /state-success-primary|#16a34a/,
+      '完成态必须走成功语义色（0.3 的 state-success-primary，0.2 回退绿）',
+    )
     assert.notEqual(done, cancelled, '完成态不得与取消态同色')
   } finally {
     panel.dispose()

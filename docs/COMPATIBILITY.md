@@ -179,7 +179,7 @@ aria2 是用户自行安装、非本项目分发的二进制**，项目不校验
 | Node.js | `>=22.0.0`（`engines.node`） | 用到 `AbortSignal.any` 与 `AbortSignal.timeout`，二者在 Node 22 才齐全。探测层与取消路径都依赖它们，低版本会直接抛错。 |
 | `@deepseek-ai/cordis` | peerDependency，可选 | 插件按 host 提供的 `Context`（`ctx.tools.register` / `ctx.inject`）工作。 |
 | `@deepseek-ai/dsh-tools` | peerDependency，可选 | 提供 `defineTool`。 |
-| DSH 运行时 | **0.1.7-rc.1 起验证；0.2.0 已适配（含桌面版）** | `peerDependencies` 已声明覆盖 `>=0.2.0-rc.1 <0.3.0-0`；0.2.0 起这份声明被真正强制，见下节。 |
+| DSH 运行时 | **0.3.0-rc.1 起已适配；0.1.7-rc.1 起验证，0.2.x 全系继续支持** | `peerDependencies` 同时声明 `>=0.2.0-rc.1 <0.3.0-0` 与 `>=0.3.0-rc.1 <0.4.0-0`；0.2.0 起这份声明被真正强制，见下节。 |
 | `@deepseek-ai/dsh-client-connection` | peerDependency，可选 | 仅进度面板用；缺失时 `registerStatusRpc` 静默跳过。 |
 | `@deepseek-ai/dsh-client-locale` | peerDependency，可选 | 面板双语文案（zh / en）。 |
 | `@deepseek-ai/dsh-client-ui-slots` | peerDependency，可选 | 面板挂载到 `shell.overlay`。 |
@@ -199,12 +199,13 @@ DSH 系的包**只发布预发布版本**（`0.1.7-rc.1` 这种）。npm 的常�
 现在的写法是显式列出允许的预发布分支：
 
 ```
-">=0.1.7-rc.1 <0.1.8-0 || >=0.1.8-rc.1 <0.2.0-0 || >=0.2.0-rc.1 <0.3.0-0"
+">=0.1.7-rc.1 <0.1.8-0 || >=0.1.8-rc.1 <0.2.0-0 || >=0.2.0-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0"
 ```
 
-**这是需要维护的**：DSH 每开一个新的预发布分支（下一个是 `0.3.0-rc.*`），
+**这是需要维护的**：DSH 每开一个新的预发布分支（下一个是 `0.4.0-rc.*`），
 这份范围就要同步追加一段 `||`，否则用户的 harness 升到该分支后会被**拒绝**（见下节）。
-改动点只有 `package.json` 的 `peerDependencies`。
+改动点只有 `package.json` 的 `peerDependencies`（5 个 `@deepseek-ai/dsh*` 条目与
+`engines.dsh` 必须同步）。
 
 #### 0.2.0 起：范围写错不再只是 ERESOLVE
 
@@ -243,9 +244,37 @@ dsh plugin --profile <profile> revoke-version <包@版本> --dsh-version <精确
 | `0.4.1` ~ `1.0.1` | ✅ 通过 | 三个 `dsh-client-*` peer 补上了 0.2.0 分支 |
 | `1.1.0` ~ `1.4.6` | ✅ 通过 | 已发布版本 |
 | `1.5.0` | ✅ 通过 | 当前版本 |
+| `2.0.0` | ✅ 通过 | 最后一个只声明 0.2 分支的版本 |
+| `2.1.0` | ✅ 通过 | 同时覆盖 0.2.x 与 0.3.x（本次 0.3.0 适配版） |
 
 因此 0.4.0 的用户升级后即可恢复；0.4.1 ~ 1.0.1 的用户在 0.2.0 上本来就能用，
 升级到 1.5.0 可拿到通用摘要校验、`ifExists`、磁盘预检、服务器文件名与 `PATH` aria2 支持。
+
+### 0.3.0 适配面：卡片数据与官方工具卡
+
+0.3.0 的 Web 端不再把 `output.render` 的文本当作工具调用结果来渲染，而是按
+`tool.call.toolview` 这个 keyed slot 选择渲染器；渲染器拿到的数据是「原始参数 +
+结果 content + `output.presentationMeta` 的投影」。因此 2.1.0 做了三件事：
+
+1. **服务端**：`smart_download` / `download_status` 两个 `output` 在保留
+   `render`（0.2 与 CLI 仍用）之外，新增 `presentationMeta(args, value)`，输出
+   去空字段后的结构化投影（状态、文件名、路径、大小、方式、sha256、taskId /
+   batchId / 条数、状态查询的前 5 条任务）。投影只读已校验过的结果，不新增 I/O。
+2. **客户端**：在 `apply` 里注册 `tool.call.toolview` 的 `smart_download` 与
+   `download_status` 两个 key，渲染官方形态的工具行（24px 行高、13px 字号、
+   `--dsw-radius-sm` 圆角、`hover` 用 `--dsw-alias-interactive-bg-hover`），
+   展开区按官方 `DisclosureRow` 的 22px 缩进 + 0.5px 竖线。
+3. **面板视觉**：浮层、管理器行、确认框与按钮改用 0.3 的设计 token
+   （`--dsw-radius-lg/md/panel`、`--dsw-shadow-lv2/lv3`、`--dsw-alias-bg-layer-2`、
+   `--dsw-alias-state-success/warn/error/business-primary`）。每个 `var()` 都带
+   0.2 的兜底值，老宿主不会因缺 token 变成空样式。
+
+0.2 宿主没有 `presentationMeta`，会忽略这个字段；`tool.call.toolview` 也不会被
+消费，于是自动退回既有的浮层 + 侧边栏管理器，不受影响。
+
+**测试侧同步**：0.3.0 把 `validateJsonSchemaValue` 收进了
+`@deepseek-ai/dsh-tools` 的公共入口（`lib/types/json-schema.js` 只剩 `.d.ts`），
+`test/execute.test.ts` 改为从包根导入，不再按文件路径解析。
 
 ### 包管理器要求
 

@@ -79,6 +79,7 @@ smart_download({ "url": "https://example.com/big.iso", "background": true })
 | Proxy (probe / mirror / download all consistent, `NO_PROXY` aware) | `proxy` |
 | Batch downloads | `targets` + `maxBandwidth` + `timeoutMs` |
 | Background execution | `background: true` |
+| Official tool card (DSH 0.3.0) | Renders status / filename / size / path / digest as the official collapsible row in chat, with a reveal action; 0.2 falls back to the pill + manager |
 | Existing-file policy | `ifExists: "overwrite" \| "skip" \| "rename"` |
 | Custom headers (credentials travel over stdin, never in argv) | `userAgent` / `referer` / `headers` |
 | Server-supplied filenames / disk-space preflight | default |
@@ -156,7 +157,7 @@ Every skip, fallback and failure states its reason in the result and progress â€
 | Item | Requirement |
 | --- | --- |
 | Node.js | â‰¥ 22 |
-| DSH | all 0.2.x (older versions from 0.1.7-rc.1 also supported); see [COMPATIBILITY.md](./docs/COMPATIBILITY.md) |
+| DSH | **Works with 0.3.0-rc.1 and later**, plus all 0.2.x releases (desktop included) and versions from 0.1.7-rc.1; see [COMPATIBILITY.md](./docs/COMPATIBILITY.md) |
 
 ## FAQ
 

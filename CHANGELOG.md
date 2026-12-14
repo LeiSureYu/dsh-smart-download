@@ -11,6 +11,49 @@
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-14
+
+**适配 DSH 0.3.0（0.3.0-rc.1）：版本声明扩到 0.3.x，服务端新增
+`output.presentationMeta`，客户端注册官方 `tool.call.toolview` 工具卡，并把面板
+与确认框的视觉对齐 0.3 官方设计 token。0.2.x 继续支持。**
+
+**DSH 0.3.0 support (0.3.0-rc.1): version ranges now include 0.3.x, the server
+publishes `output.presentationMeta`, the client registers official
+`tool.call.toolview` cards, and the panel/dialog visuals follow the 0.3 design
+tokens. 0.2.x remains supported.**
+
+### 特性 / Added
+
+- **兼容性声明扩到 0.3 分支**：5 个 `@deepseek-ai/dsh*` peer 与 `engines.dsh` 均追加
+  `>=0.3.0-rc.1 <0.4.0-0`，同时保留 0.1.7 / 0.1.8 / 0.2.x 三段；0.2 与 0.3 双分支
+  并行，未收窄既有用户群。
+- **服务端结构化卡片数据（`output.presentationMeta`）**：`smart_download` 覆盖
+  成功 / 失败 / 跳过 / 后台单条 / 后台批量五种形态，`download_status` 给出
+  `total` / `ok` / 前 5 条任务（id、name、pct、status、spd、size）。字段去空，
+  投影只读已校验结果，不新增探测或磁盘 I/O。`render` 保留，0.2 与 CLI 不受影响。
+- **官方工具卡（`tool.call.toolview`）**：客户端为 `smart_download` 与
+  `download_status` 注册 keyed 渲染器，呈现 24px 工具行、状态点、折叠箭头、
+  展开明细（路径 + 打开、大小、方式、sha256、taskId / batchId、任务迷你进度条）
+  与原始文本兜底；`useDisclosure` 缺失时退化为本地展开状态。
+- **面板视觉对齐 0.3 token**：浮层改用 `--dsw-radius-lg` + `--dsw-shadow-lv2` +
+  `--dsw-alias-bg-layer-2`；管理器行 `--dsw-radius-md` 与官方 hover 填充；
+  确认框 `--dsw-radius-panel` + `--dsw-shadow-lv3` + 官方遮罩；按钮统一
+  `--dsw-radius-sm` / 28px 小按钮几何；语义色改读
+  `state-success / warn / error / business-primary`。所有 token 带 0.2 兜底值。
+- **0.2 / 0.3 双宿主兼容**：0.2 忽略 `presentationMeta` 且不消费 toolview，插件仍
+  走原有浮层 + 侧边栏管理器；toolview 的 block 读取全部做了可选链与类型兜底。
+
+### 测试 / Tests
+
+- `test/compat-manifest.test.ts` 增加 0.3 分支断言（0.3.0-rc.1 / 0.3.0 / 0.3.5
+  通过、0.4.0-0 拒绝），并把 `engines.dsh` 的运行时覆盖扩到 0.3。
+- `test/execute.test.ts` 改为从 `@deepseek-ai/dsh-tools` 公共入口取
+  `validateJsonSchemaValue`（0.3 已移除 `lib/types/json-schema.js` 运行时文件）。
+- `test/client.test.ts` 的注册断言扩到 5 个 slot（含两个 toolview），完成态颜色
+  断言接受 `state-success-primary` 与 0.2 的固定绿回退。
+- 两处 `cancelledByParent` 环境性失败修正：`awaitFlush` 与自动续传用例在等待
+  期间挂 ref 心跳，避免 Node 因事件循环暂时为空而提前结束用例（生产行为不变）。
+
 ## [2.0.0] - 2026-11-23
 
 **Issue #21 修复：失败定案前先核对落盘字节 —— 连接中断但文件已完整时按成功收尾，

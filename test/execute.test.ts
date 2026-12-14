@@ -80,10 +80,9 @@ async function loadSnapshotJsonValue(): Promise<(value: unknown) => unknown> {
 async function loadSchemaValidator(): Promise<
   (schema: unknown, value: unknown) => string[]
 > {
-  const require = createRequire(import.meta.url)
-  const toolsEntry = require.resolve('@deepseek-ai/dsh-tools')
-  const resolved = path.join(path.dirname(toolsEntry), 'types', 'json-schema.js')
-  const mod = (await import(pathToFileURL(resolved).href)) as {
+  // 0.3.0 把 JSON Schema 运行时收进包的公共入口（`lib/types/json-schema.js`
+  // 只剩类型声明），因此不再按文件路径解析，直接 import 包的公开导出。
+  const mod = (await import('@deepseek-ai/dsh-tools')) as {
     validateJsonSchemaValue: (schema: unknown, value: unknown, path?: string) => string[]
   }
   assert.equal(typeof mod.validateJsonSchemaValue, 'function', '应能取到 validateJsonSchemaValue')

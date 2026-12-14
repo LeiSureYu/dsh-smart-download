@@ -57,6 +57,41 @@ window.__ModuleLoader__.load({
 		/** Poll cadence while the panel is mounted. */
 		const POLL_INTERVAL_MS = 2000;
 		/**
+		 * 官方 0.3 设计 token 的本地别名。
+		 *
+		 * DSH 0.3 把视觉语言收成了一套 token（圆角 xs/sm/md/lg/xl/panel，阴影
+		 * lv1/lv2/lv3，交互填充与语义色）。插件的客户端 bundle 只能 require
+		 * react，不能引 `@deepseek-ai/dsh-client-ui-primitives`，所以这里只读取
+		 * 宿主已经挂在 :root 上的 CSS 变量 —— 不自己发明数值，也不假设主题明暗。
+		 * 每个 var() 都带一个 0.2 时代的兜底值：老宿主没有这些 token 时，
+		 * 面板仍按原来的样子渲染，不会变成一堆空值。
+		 */
+		const RADIUS_XS = 'var(--dsw-radius-xs, 4px)';
+		const RADIUS_SM = 'var(--dsw-radius-sm, 8px)';
+		const RADIUS_MD = 'var(--dsw-radius-md, 12px)';
+		const RADIUS_LG = 'var(--dsw-radius-lg, 16px)';
+		const RADIUS_PANEL = 'var(--dsw-radius-panel, 20px)';
+		const SHADOW_LV2 =
+			'var(--dsw-shadow-lv2, 0 4px 12px 0 rgba(0, 0, 0, 0.02), 0 2px 8px 0 rgba(0, 0, 0, 0.04))';
+		const SHADOW_LV3 =
+			'var(--dsw-shadow-lv3, 0 0 1px 0 rgba(0, 0, 0, 0.2), 0 0 4px 0 rgba(0, 0, 0, 0.02), 0 12px 32px 0 rgba(0, 0, 0, 0.08))';
+		/** 二级表面：浮层与对话框都用它，随主题变（浅色近白 / 深色近黑）。 */
+		const SURFACE_LAYER_2 =
+			'var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-module-platform, #ffffff))';
+		/** 官方 hover 填充（浅色 6% / 深色 8%）。 */
+		const INTERACTIVE_HOVER = 'var(--dsw-alias-interactive-bg-hover, rgba(127,127,127,0.08))';
+		/** 焦点/选中态：0.3 里 label-primary 已成单色，业务强调色另有 token。 */
+		const FOCUS_COLOR =
+			'var(--dsw-alias-state-business-primary, var(--dsw-alias-label-primary, #2563eb))';
+		const GHOST_ACTIVE_FILL =
+			'var(--dsw-alias-button-ghost-active-fill, rgba(127,127,127,0.12))';
+		const GHOST_ACTIVE_BORDER =
+			'var(--dsw-alias-button-ghost-active-border, var(--dsw-alias-border-l3, rgba(127,127,127,0.24)))';
+		const ERROR_COLOR =
+			'var(--dsw-alias-state-error-primary, var(--dsw-alias-label-error, #dc2626))';
+		const SUCCESS_COLOR = 'var(--dsw-alias-state-success-primary, #16a34a)';
+		const WARN_COLOR = 'var(--dsw-alias-state-warn-primary, #b45309)';
+		/**
 		 * How long a *single* finished row stays in the compact auto view, so the
 		 * user sees the outcome of a task that ended while others keep running.
 		 *
@@ -223,6 +258,29 @@ window.__ModuleLoader__.load({
 			'retryNoRequest': '这条记录没有保存原始下载信息（可能来自旧版本），请重新调用 smart_download',
 			'retryUnavailable': '当前宿主没有提供重试能力，请重新调用 smart_download',
 			'actionFailed': '操作失败',
+			/* ---- 0.3.0 官方工具卡 ---- */
+			'paused': '已暂停',
+			'toolDownload': '下载',
+			'toolDownloadStatus': '下载进度',
+			'toolBatch': '批量下载',
+			'toolBackground': '后台下载',
+			'toolSuccess': '已完成',
+			'toolFailed': '失败',
+			'toolSkipped': '已跳过',
+			'toolRunning': '进行中',
+			'toolTasks': '{n} 个任务',
+			'toolNoTasks': '没有下载任务',
+			'toolPath': '保存路径',
+			'toolSize': '大小',
+			'toolMethod': '方式',
+			'toolTaskId': '任务 ID',
+			'toolBatchId': '批次 ID',
+			'toolOpen': '打开文件',
+			'toolExpand': '展开详情',
+			'toolCollapse': '收起详情',
+			'toolChecksum': '校验',
+			'toolNoOutput': '没有可显示的输出',
+			'toolScanFailed': '部分目录读取失败',
 		};
 
 		const en = {
@@ -306,6 +364,29 @@ window.__ModuleLoader__.load({
 			'retryNoRequest': 'This record has no saved request information (it may predate retry support); call smart_download again',
 			'retryUnavailable': 'The host does not provide retry support; call smart_download again',
 			'actionFailed': 'Action failed',
+			/* ---- 0.3.0 official tool cards ---- */
+			'paused': 'Paused',
+			'toolDownload': 'Download',
+			'toolDownloadStatus': 'Download status',
+			'toolBatch': 'Batch download',
+			'toolBackground': 'Background download',
+			'toolSuccess': 'Completed',
+			'toolFailed': 'Failed',
+			'toolSkipped': 'Skipped',
+			'toolRunning': 'In progress',
+			'toolTasks': '{n} tasks',
+			'toolNoTasks': 'No download tasks',
+			'toolPath': 'Path',
+			'toolSize': 'Size',
+			'toolMethod': 'Method',
+			'toolTaskId': 'Task ID',
+			'toolBatchId': 'Batch ID',
+			'toolOpen': 'Open file',
+			'toolExpand': 'Expand details',
+			'toolCollapse': 'Collapse details',
+			'toolChecksum': 'Checksum',
+			'toolNoOutput': 'No output to display',
+			'toolScanFailed': 'Some directories could not be read',
 		};
 
 		/**
@@ -413,11 +494,10 @@ window.__ModuleLoader__.load({
 		 * 为什么集中在这里而不是写在各个 style 里：颜色是「状态」的另一种说法，
 		 * 散落到行、进度条、徽标三处就会各自漂移（改一处忘两处）。
 		 *
-		 * 为什么「完成」用**固定绿**而不是宿主变量：宿主没有 success/warning 这类
-		 * 语义变量（只有 primary / error / secondary / tertiary / deep），用
-		 * `label-secondary` 顶替会让完成态和取消态一样是灰色 —— 用户分不出来。
-		 * 语义色就该是语义色：完成=绿、失败=红、进行中=主色、取消=中性灰。
-		 * 取值挑的是明暗主题下都可读的那一档（#16a34a / #22c55e）。
+		 * 0.3 起宿主提供了真正的语义 token（state-success / state-warn /
+		 * state-error / state-business）。这里优先读它们，读不到再退回 0.2 时代
+		 * 的可见档位 —— 于是同一份客户端在 0.2 / 0.3 上都不会出现「完成态和
+		 * 取消态一样灰」的问题。
 		 *
 		 * @param kind `'task'` 取任务状态色；`'presence'` 取产物状态色
 		 * @param value 状态值
@@ -427,30 +507,29 @@ window.__ModuleLoader__.load({
 			if (kind === 'task') {
 				switch (value) {
 					case 'completed':
-						// 固定绿：不跟 `--dsw-alias-*` 走（宿主没有 success 语义变量）
-						return '#16a34a';
+						return SUCCESS_COLOR;
 					case 'failed':
-						return 'var(--dsw-alias-label-error, #dc2626)';
+						return ERROR_COLOR;
 					case 'cancelled':
 						return 'var(--dsw-alias-label-secondary, #8a8f98)';
 					case 'paused':
-						// 固定琥珀：暂停既非失败（红）也非取消（灰），一眼区分「等会儿继续」
-						return '#d97706';
+						// 暂停既非失败（红）也非取消（灰），一眼区分「等会儿继续」
+						return WARN_COLOR;
 					default:
-						// running 及其它：主色（进行中）
-						return 'var(--dsw-alias-label-primary, #2563eb)';
+						// running 及其它：业务强调色（进行中）
+						return FOCUS_COLOR;
 				}
 			}
 			switch (value) {
 				case 'present':
-					// 原位 = 好事，同样用固定绿（与任务「完成」一致）
-					return '#16a34a';
+					// 原位 = 好事，与任务「完成」同一档绿
+					return SUCCESS_COLOR;
 				case 'missing':
 				case 'changed':
-					// 需要用户注意，但不是错误：琥珀色（明暗都可读）
-					return '#b45309';
+					// 需要用户注意，但不是错误：琥珀色
+					return WARN_COLOR;
 				case 'blocked':
-					return 'var(--dsw-alias-label-error, #dc2626)';
+					return ERROR_COLOR;
 				default:
 					return 'var(--dsw-alias-label-secondary, #8a8f98)';
 			}
@@ -1070,10 +1149,14 @@ window.__ModuleLoader__.load({
 		}
 
 		const TONE = {
-			running: { bar: 'var(--dsw-alias-interactive-bg-primary, #4d6bfe)', text: 'var(--dsw-alias-label-primary, #1f2329)' },
-			completed: { bar: 'var(--dsw-alias-state-success-primary, #22a06b)', text: 'var(--dsw-alias-label-primary, #1f2329)' },
-			failed: { bar: 'var(--dsw-alias-state-error-primary, #d92d20)', text: 'var(--dsw-alias-state-error-primary, #d92d20)' },
-			cancelled: { bar: 'var(--dsw-alias-label-tertiary, #9ca3af)', text: 'var(--dsw-alias-label-tertiary, #9ca3af)' },
+			running: { bar: FOCUS_COLOR, text: 'var(--dsw-alias-label-primary, #1f2329)' },
+			completed: { bar: SUCCESS_COLOR, text: 'var(--dsw-alias-label-primary, #1f2329)' },
+			failed: { bar: ERROR_COLOR, text: ERROR_COLOR },
+			cancelled: {
+				bar: 'var(--dsw-alias-label-tertiary, #9ca3af)',
+				text: 'var(--dsw-alias-label-tertiary, #9ca3af)',
+			},
+			paused: { bar: WARN_COLOR, text: WARN_COLOR },
 		};
 
 		/** One task row: label, percentage, bar, speed/ETA. */
@@ -1089,6 +1172,7 @@ window.__ModuleLoader__.load({
 			if (task.status === 'completed') meta.push(t('completed'));
 			if (task.status === 'failed') meta.push(t('failed'));
 			if (task.status === 'cancelled') meta.push(t('cancelled'));
+			if (task.status === 'paused') meta.push(t('paused'));
 
 			return react.createElement(
 				'div',
@@ -1318,9 +1402,9 @@ window.__ModuleLoader__.load({
 						gap: 10,
 						padding: '10px 12px',
 						border: '1px solid var(--dsw-alias-border-l2, rgba(127,127,127,0.24))',
-						borderRadius: 12,
-						background: 'var(--dsw-alias-bg-module-platform, #ffffff)',
-						boxShadow: '0 8px 24px rgba(0,0,0,0.16)',
+						borderRadius: RADIUS_LG,
+						background: SURFACE_LAYER_2,
+						boxShadow: SHADOW_LV2,
 						pointerEvents: 'auto',
 						// STATUS_LIMIT 提到 50 之后，一次批量可能同时有多行；封顶高度
 						// 让面板继续是「角落里的一个 pill」，超出的行改为内部滚动。
@@ -1364,6 +1448,14 @@ window.__ModuleLoader__.load({
 							// 悬停气泡会让「哪些元素挂 title」变得说不清。
 							'aria-label': t('close'),
 							onClick: () => panelStore.close(),
+							onMouseEnter: (event) => {
+								const el = event.currentTarget;
+								if (el) el.style.background = INTERACTIVE_HOVER;
+							},
+							onMouseLeave: (event) => {
+								const el = event.currentTarget;
+								if (el) el.style.background = 'transparent';
+							},
 							style: {
 								flex: 'none',
 								width: 20,
@@ -1371,11 +1463,12 @@ window.__ModuleLoader__.load({
 								lineHeight: '16px',
 								padding: 0,
 								border: 'none',
-								borderRadius: 6,
+								borderRadius: RADIUS_SM,
 								cursor: 'pointer',
 								background: 'transparent',
 								color: 'var(--dsw-alias-label-secondary, #6b7280)',
 								fontSize: 14,
+								transition: 'background 120ms ease',
 							},
 						},
 						'×',
@@ -1424,6 +1517,596 @@ window.__ModuleLoader__.load({
 						)
 					: null,
 			);
+		}
+
+		/**
+		 * 0.3.0 官方工具卡。
+		 *
+		 * 0.3.0 的会话不再消费工具自己的 `output.render` 文本，而是按
+		 * `tool.call.toolview` 的 key 选择渲染器；业务插件注册自己的 key 后，
+		 * 工具调用在会话里就是一张和官方工具行同构的卡片，而不是一段 JSON。
+		 *
+		 * 这里刻意不引 `@deepseek-ai/dsh-client-ui-primitives`：client.js 的
+		 * `require` 只开放 react 等少数模块（见上方 inject 注释），用官方
+		 * token + 24px 行的几何自己画，才能在 0.2/0.3 两个宿主上都安全加载。
+		 *
+		 * 数据来源优先级：`block.meta`（服务端 `presentationMeta`）> 调用参数 >
+		 * 结果文本。**不解析英文 render 文案** —— 那是给模型看的，改一个字就会坏。
+		 */
+		const TOOL_ROW_MONO =
+			'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace';
+
+		/** 工具卡的状态色：官方没有 success 语义 token，绿色与面板保持同一值。 */
+		function toolStatusColor(tone) {
+			switch (tone) {
+				case 'success':
+					return SUCCESS_COLOR;
+				case 'failed':
+					return ERROR_COLOR;
+				case 'running':
+					return FOCUS_COLOR;
+				default:
+					return 'var(--dsw-alias-label-secondary, #8a8f98)';
+			}
+		}
+
+		/** 结果 meta（`presentationMeta` 的投影）；不是对象时按「没有」处理。 */
+		function toolMeta(block) {
+			const meta = block && block.meta;
+			return meta && typeof meta === 'object' && !Array.isArray(meta) ? meta : null;
+		}
+
+		/** 安全读一个 PartialArguments 字符串字段。 */
+		function toolArgsText(block, key) {
+			const args = block && block.args;
+			if (!args || typeof args.text !== 'function') return '';
+			try {
+				const value = args.text(key);
+				return typeof value === 'string' ? value : '';
+			} catch {
+				return '';
+			}
+		}
+
+		/** 安全读一个已完成的 PartialArguments 非字符串字段。 */
+		function toolArgsValue(block, key) {
+			const args = block && block.args;
+			if (!args || typeof args.value !== 'function') return undefined;
+			try {
+				return args.value(key);
+			} catch {
+				return undefined;
+			}
+		}
+
+		function toolArgsTargetCount(block) {
+			const value = toolArgsValue(block, 'targets');
+			return Array.isArray(value) ? value.length : 0;
+		}
+
+		/** URL 末段文件名；解析失败返回空串。 */
+		function toolUrlFileName(url) {
+			if (typeof url !== 'string' || url === '') return '';
+			try {
+				const last = new URL(url).pathname.split('/').filter(Boolean).pop() || '';
+				return decodeURIComponent(last);
+			} catch {
+				return '';
+			}
+		}
+
+		/** 参数里的文件名：优先 output，其次单 URL，批量不给名字（标题用「批量下载」）。 */
+		function toolArgsFileName(block) {
+			const output = toolArgsText(block, 'output');
+			if (output !== '') return output.split(/[\\/]/).pop() || '';
+			return toolUrlFileName(toolArgsText(block, 'url'));
+		}
+
+		/** 工具结果里的纯文本块（content 里可能混图片，只取 text）。 */
+		function toolContentText(block) {
+			const content = block && Array.isArray(block.content) ? block.content : [];
+			return content
+				.map((part) =>
+					part && part.type === 'text' && typeof part.text === 'string' ? part.text : '',
+				)
+				.filter((part) => part !== '')
+				.join('\n');
+		}
+
+		/** 把状态映射成四档语义色；未知状态在结束后按中性处理。 */
+		function toolStatusTone(status, settled) {
+			if (status === 'success' || status === 'completed') return 'success';
+			if (status === 'failed') return 'failed';
+			if (status === 'skipped' || status === 'cancelled') return 'muted';
+			if (status === 'background' || status === 'batch' || status === 'running') return 'running';
+			return settled ? 'muted' : 'running';
+		}
+
+		/** 用非空片段拼一行摘要（顺序：状态、大小、方式…）。 */
+		function toolJoinSummary(parts) {
+			return parts.filter((part) => typeof part === 'string' && part !== '').join(' · ');
+		}
+
+		/** 卡片标题：下载看文件名，状态查询看固定标题。 */
+		function toolCardTitle(kind, meta, block, t) {
+			if (kind === 'status') return t('toolDownloadStatus');
+			const name =
+				(meta && typeof meta.name === 'string' && meta.name !== '' ? meta.name : '') ||
+				toolArgsFileName(block);
+			if (name !== '') return `${t('toolDownload')} ${name}`;
+			if (meta && meta.status === 'batch') return t('toolBatch');
+			return t('toolDownload');
+		}
+
+		/** 折叠态摘要：不展开也能判断这条调用成没成、下了多大。 */
+		function toolCardSummary(kind, meta, block, t, settled, failed, text) {
+			if (!settled) {
+				const count = toolArgsTargetCount(block);
+				return count > 1 ? t('toolTasks').replace('{n}', String(count)) : t('toolRunning');
+			}
+			if (failed) return t('toolFailed');
+			if (!meta) {
+				const first = (text || '').split('\n').find((line) => line.trim() !== '') || '';
+				return first === ''
+					? t('toolNoOutput')
+					: first.length > 72
+						? first.slice(0, 69) + '…'
+						: first;
+			}
+			if (kind === 'status') {
+				const total = Number(meta.total);
+				if (!Number.isFinite(total) || total <= 0) return t('toolNoTasks');
+				return t('toolTasks').replace('{n}', String(total));
+			}
+			switch (meta.status) {
+				case 'success':
+					return toolJoinSummary([
+						t('toolSuccess'),
+						meta.size !== undefined ? formatBytes(meta.size, '') : '',
+						typeof meta.method === 'string' ? meta.method : '',
+					]);
+				case 'failed':
+					return t('toolFailed');
+				case 'skipped':
+					return t('toolSkipped');
+				case 'background':
+					return toolJoinSummary([
+						t('toolBackground'),
+						typeof meta.taskId === 'string' ? meta.taskId : '',
+						typeof meta.batch === 'string' ? meta.batch : '',
+					]);
+				case 'batch': {
+					const succeeded = Number(meta.succeeded);
+					const count = Number(meta.count);
+					return Number.isFinite(succeeded) && Number.isFinite(count)
+						? `${t('toolSuccess')} ${String(succeeded)}/${String(count)}`
+						: t('toolBatch');
+				}
+				default:
+					return '';
+			}
+		}
+
+		/** 一行 label/value 明细（官方卡片展开区的两列网格）。 */
+		function toolDetailRow(key, label, value, t) {
+			void t;
+			return react.createElement(
+				'div',
+				{
+					key,
+					style: {
+						display: 'grid',
+						gridTemplateColumns: '64px minmax(0, 1fr)',
+						gap: 10,
+						padding: '2px 0',
+						alignItems: 'start',
+					},
+				},
+				react.createElement(
+					'span',
+					{ style: { fontSize: 12, color: 'var(--dsw-alias-label-tertiary, #9ca3af)' } },
+					label,
+				),
+				react.createElement(
+					'span',
+					{
+						style: {
+							fontSize: 12,
+							color: 'var(--dsw-alias-label-secondary, #6b7280)',
+							minWidth: 0,
+							wordBreak: 'break-all',
+						},
+					},
+					value,
+				),
+			);
+		}
+
+		/** `download_status` 展开区的一条任务：名字、状态、百分比、迷你进度条。 */
+		function toolStatusTaskRow(task, t) {
+			const pct = Math.min(100, Math.max(0, Math.round(Number(task.pct) || 0)));
+			const status = typeof task.status === 'string' ? task.status : 'running';
+			const label = status === 'completed' ? 'completed' : status;
+			const color = toolStatusColor(toolStatusTone(status, true));
+			return react.createElement(
+				'div',
+				{
+					key: String(task.id || task.name || ''),
+					style: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, padding: '2px 0' },
+				},
+				react.createElement(
+					'span',
+					{
+						style: {
+							flex: '1 1 auto',
+							minWidth: 0,
+							overflow: 'hidden',
+							textOverflow: 'ellipsis',
+							whiteSpace: 'nowrap',
+							fontSize: 12,
+							color: 'var(--dsw-alias-label-primary, #111827)',
+						},
+						title: typeof task.name === 'string' ? task.name : undefined,
+					},
+					typeof task.name === 'string' && task.name !== ''
+						? task.name
+						: String(task.id || ''),
+				),
+				react.createElement(
+					'span',
+					{
+						style: {
+							flex: 'none',
+							fontSize: 11,
+							color,
+							fontVariantNumeric: 'tabular-nums',
+						},
+					},
+					t(label),
+				),
+				react.createElement(
+					'span',
+					{
+						style: {
+							flex: 'none',
+							width: 32,
+							fontSize: 11,
+							color: 'var(--dsw-alias-label-tertiary, #9ca3af)',
+							textAlign: 'right',
+							fontVariantNumeric: 'tabular-nums',
+						},
+					},
+					`${String(pct)}%`,
+				),
+				react.createElement(
+					'div',
+					{
+						'aria-hidden': true,
+						style: {
+							flex: 'none',
+							width: 40,
+							height: 3,
+							borderRadius: 999,
+							background: 'var(--dsw-alias-bg-skeleton, rgba(127,127,127,0.18))',
+							overflow: 'hidden',
+						},
+					},
+					react.createElement('div', {
+						style: {
+							width: `${String(pct)}%`,
+							height: '100%',
+							borderRadius: 999,
+							background: color,
+						},
+					}),
+				),
+			);
+		}
+
+		/**
+		 * 两个工具的共用卡片外壳。
+		 *
+		 * @param props - `tool.call.toolview` 的 owner props，外加 `kind`。
+		 * @returns 官方 24px 行的折叠/展开结构。
+		 */
+		function SmartDlToolRow(props) {
+			const { phase, block, t, kind, openFile } = props;
+			// 宿主没有提供 useDisclosure（例如测试夹具）时退化为本地状态：
+			// 卡片仍可展开，不因缺一个 hook 就变成死行。
+			const disclosure =
+				typeof props.useDisclosure === 'function' ? props.useDisclosure() : null;
+			const [localExpanded, setLocalExpanded] = react.useState(false);
+			const [hovered, setHovered] = react.useState(false);
+			const expanded = disclosure ? Boolean(disclosure.expanded) : localExpanded;
+			const toggle = () => {
+				if (disclosure && typeof disclosure.toggle === 'function') disclosure.toggle();
+				else setLocalExpanded((value) => !value);
+			};
+
+			const meta = toolMeta(block);
+			const settled = phase === 'result';
+			const failed = Boolean(block && block.isError === true);
+			const text = toolContentText(block);
+			const status = kind === 'status' ? '' : meta && typeof meta.status === 'string' ? meta.status : '';
+			const tone = toolStatusTone(status, settled);
+			const color = toolStatusColor(failed ? 'failed' : tone);
+			const title = toolCardTitle(kind, meta, block, t);
+			const summary = toolCardSummary(kind, meta, block, t, settled, failed, text);
+			const bodyId =
+				block && typeof block.callId === 'string' ? `dsh-smartdl-tool-${block.callId}` : undefined;
+
+			const details = [];
+			const rawParts = [];
+			if (kind === 'status') {
+				const tasks = meta && Array.isArray(meta.tasks) ? meta.tasks : [];
+				if (tasks.length > 0) {
+					details.push(
+						react.createElement(
+							'div',
+							{ key: 'tasks', style: { display: 'flex', flexDirection: 'column' } },
+							tasks.map((task) => toolStatusTaskRow(task || {}, t)),
+						),
+					);
+				}
+				if (text !== '' && (meta === null || meta.ok === false || tasks.length === 0)) {
+					rawParts.push(text);
+				}
+			} else if (meta) {
+				if (typeof meta.path === 'string' && meta.path !== '') {
+					details.push(
+						toolDetailRow(
+							'path',
+							t('toolPath'),
+							react.createElement(
+								'div',
+								{
+									style: {
+										display: 'flex',
+										alignItems: 'flex-start',
+										gap: 8,
+										minWidth: 0,
+									},
+								},
+								react.createElement(
+									'span',
+									{
+										style: {
+											minWidth: 0,
+											wordBreak: 'break-all',
+											fontFamily: TOOL_ROW_MONO,
+											fontSize: 11.5,
+										},
+									},
+									meta.path,
+								),
+								typeof openFile === 'function'
+									? react.createElement(
+											'button',
+											{
+												type: 'button',
+												'data-dsh-smart-dl': 'tool-open',
+												onClick: () => openFile(meta.path),
+												style: {
+													flex: 'none',
+													cursor: 'pointer',
+													fontSize: 11,
+													lineHeight: '16px',
+													padding: '1px 6px',
+													borderRadius: RADIUS_SM,
+													border: '1px solid var(--dsw-alias-border-l2, rgba(127,127,127,0.24))',
+													background: 'transparent',
+													color: 'var(--dsw-alias-label-secondary, #6b7280)',
+												},
+											},
+											t('toolOpen'),
+										)
+									: null,
+							),
+							t,
+						),
+					);
+				}
+				if (meta.size !== undefined) {
+					details.push(
+						toolDetailRow('size', t('toolSize'), formatBytes(meta.size, t('sizeUnknown')), t),
+					);
+				}
+				if (typeof meta.method === 'string' && meta.method !== '') {
+					details.push(toolDetailRow('method', t('toolMethod'), meta.method, t));
+				}
+				if (typeof meta.sha256 === 'string' && meta.sha256 !== '') {
+					details.push(toolDetailRow('sha256', t('toolChecksum'), meta.sha256, t));
+				}
+				if (typeof meta.taskId === 'string' && meta.taskId !== '') {
+					details.push(toolDetailRow('task', t('toolTaskId'), meta.taskId, t));
+				}
+				if (typeof meta.batch === 'string' && meta.batch !== '') {
+					details.push(toolDetailRow('batch', t('toolBatchId'), meta.batch, t));
+				}
+				if (meta.status === 'batch') {
+					const count = Number(meta.count);
+					const succeeded = Number(meta.succeeded);
+					const failedCount = Number(meta.failed);
+					if (Number.isFinite(count)) {
+						details.push(
+							toolDetailRow(
+								'batch-count',
+								t('toolTasks').replace('{n}', ''),
+								[
+									`${String(succeeded)}/${String(count)}`,
+									Number.isFinite(failedCount) ? `${t('toolFailed')} ${String(failedCount)}` : '',
+								]
+									.filter((part) => part !== '')
+									.join(' · '),
+								t,
+							),
+						);
+					}
+					rawParts.push(text);
+				}
+				if (meta.status === 'failed' || failed) rawParts.push(text);
+			} else if (text !== '') {
+				rawParts.push(text);
+			}
+
+			return react.createElement(
+				'div',
+				{
+					'data-dsh-smart-dl': kind === 'status' ? 'tool-status' : 'tool-download',
+					style: { margin: '2px 0', borderRadius: RADIUS_MD, color: 'var(--dsw-alias-label-primary, #111827)' },
+				},
+				react.createElement(
+					'button',
+					{
+						type: 'button',
+						'data-dsh-smart-dl': 'tool-toggle',
+						'aria-expanded': expanded,
+						'aria-controls': bodyId,
+						'aria-label': expanded ? t('toolCollapse') : t('toolExpand'),
+						onClick: toggle,
+						onMouseEnter: () => setHovered(true),
+						onMouseLeave: () => setHovered(false),
+						style: {
+							display: 'flex',
+							alignItems: 'center',
+							gap: 8,
+							width: '100%',
+							minHeight: 24,
+							padding: '0 6px',
+							border: 'none',
+							borderRadius: RADIUS_SM,
+							background: hovered ? INTERACTIVE_HOVER : 'transparent',
+							color: 'inherit',
+							font: 'inherit',
+							textAlign: 'left',
+							cursor: 'pointer',
+						},
+					},
+					react.createElement('span', {
+						'aria-hidden': true,
+						style: {
+							flex: 'none',
+							width: 6,
+							height: 6,
+							borderRadius: '50%',
+							background: color,
+						},
+					}),
+					react.createElement(
+						'span',
+						{
+							style: {
+								flex: '0 1 auto',
+								minWidth: 0,
+								maxWidth: '58%',
+								overflow: 'hidden',
+								textOverflow: 'ellipsis',
+								whiteSpace: 'nowrap',
+								fontSize: 13,
+								fontWeight: 400,
+							},
+							title,
+						},
+						title,
+					),
+					summary !== ''
+						? react.createElement(
+								'span',
+								{
+									style: {
+										flex: '0 1 auto',
+										minWidth: 0,
+										overflow: 'hidden',
+										textOverflow: 'ellipsis',
+										whiteSpace: 'nowrap',
+										fontSize: 13,
+										color: 'var(--dsw-alias-label-tertiary, #9ca3af)',
+									},
+								},
+								summary,
+							)
+						: null,
+					react.createElement('span', { style: { flex: '1 1 auto' } }),
+					react.createElement(
+						'svg',
+						{
+							width: 12,
+							height: 12,
+							viewBox: '0 0 24 24',
+							fill: 'none',
+							stroke: 'currentColor',
+							strokeWidth: 1.8,
+							strokeLinecap: 'round',
+							strokeLinejoin: 'round',
+							'aria-hidden': true,
+							style: {
+								flex: 'none',
+								opacity: 0.55,
+								transform: `rotate(${expanded ? '90' : '0'}deg)`,
+								transition: 'transform 120ms ease',
+							},
+						},
+						react.createElement('path', { d: 'M9 18l6-6-6-6' }),
+					),
+				),
+				expanded
+					? react.createElement(
+							'div',
+							{
+								key: 'body',
+								id: bodyId,
+								'data-dsh-smart-dl': 'tool-body',
+								style: {
+									display: 'flex',
+									flexDirection: 'column',
+									gap: 6,
+									margin: '4px 0 2px 22px',
+									padding: '0 0 0 8px',
+									borderLeft:
+										'0.5px solid var(--dsw-alias-border-l2, rgba(127,127,127,0.24))',
+								},
+							},
+							details.length > 0
+								? react.createElement(
+										'div',
+										{ key: 'details', style: { display: 'flex', flexDirection: 'column' } },
+										details,
+									)
+								: null,
+							rawParts.length > 0
+								? react.createElement(
+										'pre',
+										{
+											key: 'raw',
+											style: {
+												margin: 0,
+												padding: '6px 8px',
+												borderRadius: RADIUS_SM,
+												background: 'var(--dsw-alias-bg-skeleton, rgba(127,127,127,0.08))',
+												color: 'var(--dsw-alias-label-secondary, #6b7280)',
+												fontFamily: TOOL_ROW_MONO,
+												fontSize: 11,
+												lineHeight: 1.55,
+												whiteSpace: 'pre-wrap',
+												wordBreak: 'break-word',
+											},
+										},
+										rawParts.join('\n'),
+									)
+								: null,
+						)
+					: null,
+			);
+		}
+
+		/** `smart_download` 的官方工具卡。 */
+		function SmartDownloadToolRow(props) {
+			return react.createElement(SmartDlToolRow, Object.assign({}, props, { kind: 'download' }));
+		}
+
+		/** `download_status` 的官方工具卡。 */
+		function SmartDownloadStatusToolRow(props) {
+			return react.createElement(SmartDlToolRow, Object.assign({}, props, { kind: 'status' }));
 		}
 
 		/**
@@ -1551,7 +2234,7 @@ window.__ModuleLoader__.load({
 						gap: 8,
 						padding: '12px 14px',
 						border: '1px solid var(--dsw-alias-border-l2, rgba(127,127,127,0.24))',
-						borderRadius: 10,
+						borderRadius: RADIUS_MD,
 						// hover / 键盘聚焦都给可见反馈：Delete 键是行级操作，
 						// 用户必须能看见「焦点现在在哪一行」，否则会误删别的文件。
 						transition: 'border-color 120ms ease, background 120ms ease',
@@ -1559,15 +2242,15 @@ window.__ModuleLoader__.load({
 					},
 					onMouseEnter: (event) => {
 						const el = event.currentTarget;
-						if (el) el.style.borderColor = 'var(--dsw-alias-border-inverted, rgba(127,127,127,0.5))';
+						if (el) el.style.background = INTERACTIVE_HOVER;
 					},
 					onMouseLeave: (event) => {
 						const el = event.currentTarget;
-						if (el) el.style.borderColor = '';
+						if (el) el.style.background = 'var(--dsw-alias-bg-layer, transparent)';
 					},
 					onFocus: (event) => {
 						const el = event.currentTarget;
-						if (el) el.style.borderColor = 'var(--dsw-alias-label-primary, #2563eb)';
+						if (el) el.style.borderColor = FOCUS_COLOR;
 					},
 					onBlur: (event) => {
 						const el = event.currentTarget;
@@ -1720,8 +2403,8 @@ window.__ModuleLoader__.load({
 							style: {
 								cursor: revealable ? 'pointer' : 'default',
 								fontSize: 12,
-								padding: '4px 10px',
-								borderRadius: 6,
+								height: 28, lineHeight: '18px', padding: '0 10px',
+								borderRadius: RADIUS_SM,
 								border: '1px solid var(--dsw-alias-border-l2, rgba(127,127,127,0.24))',
 								background: 'transparent',
 								color: 'var(--dsw-alias-label-secondary, #8a8f98)',
@@ -1741,13 +2424,13 @@ window.__ModuleLoader__.load({
 							style: {
 								cursor: blocked ? 'default' : 'pointer',
 								fontSize: 12,
-								padding: '4px 10px',
-								borderRadius: 6,
+								height: 28, lineHeight: '18px', padding: '0 10px',
+								borderRadius: RADIUS_SM,
 								// 删除是破坏性操作：描边用 error 色但不填充，
 								// 保持「可点但不诱导」的分寸。
-								border: '1px solid var(--dsw-alias-label-error, #dc2626)',
+								border: `1px solid ${ERROR_COLOR}`,
 								background: 'transparent',
-								color: 'var(--dsw-alias-label-error, #dc2626)',
+								color: ERROR_COLOR,
 								opacity: blocked ? 0.45 : 0.9,
 							},
 						},
@@ -1768,8 +2451,8 @@ window.__ModuleLoader__.load({
 									style: {
 										cursor: blocked ? 'default' : 'pointer',
 										fontSize: 12,
-										padding: '4px 10px',
-										borderRadius: 6,
+										height: 28, lineHeight: '18px', padding: '0 10px',
+										borderRadius: RADIUS_SM,
 										border: '1px solid var(--dsw-alias-border-l2, rgba(127,127,127,0.24))',
 										background: 'transparent',
 										color: 'var(--dsw-alias-label-secondary, #8a8f98)',
@@ -1794,8 +2477,8 @@ window.__ModuleLoader__.load({
 									style: {
 										cursor: blocked ? 'default' : 'pointer',
 										fontSize: 12,
-										padding: '4px 10px',
-										borderRadius: 6,
+										height: 28, lineHeight: '18px', padding: '0 10px',
+										borderRadius: RADIUS_SM,
 										border: '1px solid var(--dsw-alias-border-l2, rgba(127,127,127,0.24))',
 										background: 'transparent',
 										color: 'var(--dsw-alias-label-secondary, #8a8f98)',
@@ -1820,11 +2503,11 @@ window.__ModuleLoader__.load({
 									style: {
 										cursor: blocked ? 'default' : 'pointer',
 										fontSize: 12,
-										padding: '4px 10px',
-										borderRadius: 6,
-										border: '1px solid var(--dsw-alias-label-primary, #2563eb)',
+										height: 28, lineHeight: '18px', padding: '0 10px',
+										borderRadius: RADIUS_SM,
+										border: `1px solid ${FOCUS_COLOR}`,
 										background: 'transparent',
-										color: 'var(--dsw-alias-label-primary, #2563eb)',
+										color: FOCUS_COLOR,
 										opacity: blocked ? 0.45 : 1,
 									},
 								},
@@ -1872,6 +2555,32 @@ window.__ModuleLoader__.load({
 		 * @param props - the task, its verdict, the locale seat, and callbacks.
 		 * @returns the dialog element.
 		 */
+		/** 官方 28px 小按钮（Button.module.css 的 .sm）的本地等价样式。 */
+		function smallButtonStyle(color, outline) {
+			return {
+				display: 'inline-flex',
+				alignItems: 'center',
+				justifyContent: 'center',
+				height: 28,
+				padding: '0 12px',
+				boxSizing: 'border-box',
+				border: outline ? `1px solid ${color}` : 'none',
+				borderRadius: RADIUS_SM,
+				background: 'transparent',
+				color,
+				fontSize: 12,
+				lineHeight: '18px',
+				cursor: 'pointer',
+				transition: 'background 120ms ease',
+			};
+		}
+
+		/** 悬停填充：与官方的 interactive-bg-hover 同一档；离开时回到常态底色。 */
+		function hoverFill(event, enabled, idle) {
+			const el = event.currentTarget;
+			if (el) el.style.background = enabled ? INTERACTIVE_HOVER : idle === undefined ? 'transparent' : idle;
+		}
+
 		function SmartDlConfirmDialog({ task, t, verdict, onRecordOnly, onWithFile, onCancel, defaultAction }) {
 			const deletable = canDeleteLocalFile(verdict.presence);
 			const blocker = presenceBlockerKey(verdict.presence);
@@ -1890,7 +2599,8 @@ window.__ModuleLoader__.load({
 						display: 'flex',
 						alignItems: 'center',
 						justifyContent: 'center',
-						background: 'rgba(0,0,0,0.32)',
+						background: 'var(--dsw-alias-bg-mask-1, rgba(0,0,0,0.32))',
+						backdropFilter: 'var(--dsw-mask-blur, none)',
 						zIndex: 40,
 					},
 				},
@@ -1902,34 +2612,59 @@ window.__ModuleLoader__.load({
 							maxWidth: 'calc(100vw - 32px)',
 							display: 'flex',
 							flexDirection: 'column',
-							gap: 10,
-							padding: 16,
-							borderRadius: 12,
-							background: 'var(--dsw-alias-bg-module-platform, #ffffff)',
-							boxShadow: '0 12px 32px rgba(0,0,0,0.24)',
+							gap: 12,
+							padding: 24,
+							boxSizing: 'border-box',
+							borderRadius: RADIUS_PANEL,
+							background: SURFACE_LAYER_2,
+							boxShadow: SHADOW_LV3,
 						},
 					},
 					react.createElement(
 						'div',
-						{ style: { fontWeight: 600, fontSize: 14 } },
+						{ style: { fontWeight: 500, fontSize: 16, lineHeight: '24px' } },
 						t('confirmTitle'),
 					),
 					react.createElement(
 						'div',
-						{ style: { fontSize: 12, wordBreak: 'break-all' } },
+						{
+							style: {
+								fontSize: 14,
+								lineHeight: '22px',
+								color: 'var(--dsw-alias-label-secondary, #6b7280)',
+								wordBreak: 'break-all',
+							},
+						},
 						`${t('confirmPath')}: ${outPath}`,
 					),
 					react.createElement(
 						'div',
-						{ style: { fontSize: 12 } },
+						{
+							style: {
+								fontSize: 14,
+								lineHeight: '22px',
+								color: 'var(--dsw-alias-label-secondary, #6b7280)',
+							},
+						},
 						`${t('confirmSize')}: ${formatBytes(verdict.size, t('sizeUnknown'))}`,
 					),
 					blocker === null
 						? null
-						: react.createElement('div', { key: 'why', style: { fontSize: 12, opacity: 0.8 } }, t(blocker)),
+						: react.createElement(
+								'div',
+								{
+									key: 'why',
+									style: {
+										fontSize: 14,
+										lineHeight: '22px',
+										color: 'var(--dsw-alias-label-secondary, #6b7280)',
+									},
+								},
+								t(blocker),
+							),
 					react.createElement(
 						'div',
-						{ style: { fontSize: 12, color: 'var(--dsw-alias-label-deep, #b45309)' } },
+						{ style: { fontSize: 12, lineHeight: '18px', color: WARN_COLOR } },
 						t('confirmIrreversible'),
 					),
 					react.createElement(
@@ -1941,7 +2676,9 @@ window.__ModuleLoader__.load({
 								type: 'button',
 								'data-dsh-smart-dl': 'confirm-cancel',
 								onClick: onCancel,
-								style: { cursor: 'pointer', fontSize: 12, padding: '6px 12px' },
+								onMouseEnter: (event) => hoverFill(event, true),
+								onMouseLeave: (event) => hoverFill(event, false),
+								style: smallButtonStyle('var(--dsw-alias-label-secondary, #6b7280)', false),
 							},
 							t('confirmCancel'),
 						),
@@ -1952,8 +2689,10 @@ window.__ModuleLoader__.load({
 								'data-dsh-smart-dl': 'confirm-record-only',
 								onClick: onRecordOnly,
 				// 默认焦点 = 上次用的选项（Enter 即确认）。file 不可用时焦点仍落在这。
-				autoFocus: defaultAction === 'file' && deletable ? false : true,
-								style: { cursor: 'pointer', fontSize: 12, padding: '6px 12px' },
+							autoFocus: defaultAction === 'file' && deletable ? false : true,
+							onMouseEnter: (event) => hoverFill(event, true),
+							onMouseLeave: (event) => hoverFill(event, false),
+							style: smallButtonStyle('var(--dsw-alias-label-primary, #111827)', false),
 							},
 							t('confirmRecordOnly'),
 						),
@@ -1964,8 +2703,10 @@ window.__ModuleLoader__.load({
 										type: 'button',
 										'data-dsh-smart-dl': 'confirm-with-file',
 										onClick: onWithFile,
-					autoFocus: defaultAction === 'file' && deletable,
-										style: { cursor: 'pointer', fontSize: 12, padding: '6px 12px' },
+										autoFocus: defaultAction === 'file' && deletable,
+										onMouseEnter: (event) => hoverFill(event, true),
+										onMouseLeave: (event) => hoverFill(event, false),
+										style: smallButtonStyle(ERROR_COLOR, true),
 									},
 									t('confirmWithFile'),
 								)
@@ -2325,7 +3066,7 @@ window.__ModuleLoader__.load({
 					{ style: { display: 'flex', alignItems: 'center', gap: 8 } },
 					react.createElement(
 						'span',
-						{ style: { flex: '1 1 auto', fontWeight: 600, fontSize: 15 } },
+						{ style: { flex: '1 1 auto', fontWeight: 500, fontSize: 16, lineHeight: '24px' } },
 						t('panel'),
 					),
 					react.createElement(
@@ -2338,7 +3079,9 @@ window.__ModuleLoader__.load({
 								setPending(null);
 								if (typeof onClose === 'function') onClose();
 							},
-							style: { cursor: 'pointer', fontSize: 12, padding: '6px 12px' },
+							onMouseEnter: (event) => hoverFill(event, true),
+							onMouseLeave: (event) => hoverFill(event, false),
+							style: smallButtonStyle('var(--dsw-alias-label-secondary, #6b7280)', false),
 						},
 						t('panelClose'),
 					),
@@ -2364,15 +3107,23 @@ window.__ModuleLoader__.load({
 									setFilter(key);
 									setChecked([]);
 								},
+								onMouseEnter: (event) => hoverFill(event, true),
+								onMouseLeave: (event) => hoverFill(event, false, active ? GHOST_ACTIVE_FILL : 'transparent'),
 								style: {
 									cursor: 'pointer',
 									fontSize: 12,
-									padding: '4px 10px',
+									lineHeight: '18px',
+									height: 28,
+									padding: '0 10px',
 									borderRadius: 999,
-									border: `1px solid ${active ? 'var(--dsw-alias-label-primary, #2563eb)' : 'var(--dsw-alias-border-l2, rgba(127,127,127,0.24))'}`,
-									color: active ? 'var(--dsw-alias-label-primary, #2563eb)' : 'var(--dsw-alias-label-secondary, #8a8f98)',
-									background: 'transparent',
-									fontWeight: active ? 600 : 400,
+									border: active ? 'none' : '1px solid var(--dsw-alias-border-l2, rgba(127,127,127,0.24))',
+									boxShadow: active ? `inset 0 0 0 1px ${GHOST_ACTIVE_BORDER}` : 'none',
+									color: active
+										? 'var(--dsw-alias-label-primary, #111827)'
+										: 'var(--dsw-alias-label-secondary, #8a8f98)',
+									background: active ? GHOST_ACTIVE_FILL : 'transparent',
+									fontWeight: active ? 500 : 400,
+									transition: 'background 120ms ease, color 120ms ease',
 								},
 							},
 							`${t(labelKey)} ${counts[key]}`,
@@ -2387,14 +3138,19 @@ window.__ModuleLoader__.load({
 							onClick: () => {
 								if (typeof retryAllFailed === 'function') retryAllFailed();
 							},
+							onMouseEnter: (event) => hoverFill(event, true),
+							onMouseLeave: (event) => hoverFill(event, false),
 							style: {
 								cursor: 'pointer',
 								fontSize: 12,
-								padding: '4px 10px',
+								lineHeight: '18px',
+								height: 28,
+								padding: '0 10px',
 								borderRadius: 999,
-								border: '1px solid var(--dsw-alias-label-primary, #2563eb)',
-								color: 'var(--dsw-alias-label-primary, #2563eb)',
+								border: '1px solid var(--dsw-alias-border-l3, rgba(127,127,127,0.24))',
+								color: 'var(--dsw-alias-label-primary, #111827)',
 								background: 'transparent',
+								transition: 'background 120ms ease',
 							},
 						},
 						t('retryAll'),
@@ -2409,12 +3165,16 @@ window.__ModuleLoader__.load({
 						style: {
 							flex: '1 1 160px',
 							minWidth: 120,
-							fontSize: 12,
-							padding: '4px 10px',
-							borderRadius: 6,
-							border: '1px solid var(--dsw-alias-border-l2, rgba(127,127,127,0.24))',
-							background: 'transparent',
-							color: 'var(--dsw-alias-label-secondary, #8a8f98)',
+							height: 32,
+							boxSizing: 'border-box',
+							fontSize: 14,
+							lineHeight: '22px',
+							padding: '0 10px',
+							borderRadius: RADIUS_MD,
+							border: '0.5px solid var(--dsw-alias-border-l4, rgba(127,127,127,0.24))',
+							background: 'var(--dsw-alias-bg-layer-1, transparent)',
+							color: 'var(--dsw-alias-label-primary, #111827)',
+							outline: 'none',
 						},
 					}),
 					// 全选：只作用于「当前筛出来的那些」
@@ -2446,7 +3206,7 @@ window.__ModuleLoader__.load({
 									alignItems: 'center',
 									gap: 8,
 									padding: '6px 10px',
-									borderRadius: 8,
+									borderRadius: RADIUS_SM,
 									background: 'var(--dsw-alias-bg-skeleton, rgba(127,127,127,0.12))',
 									fontSize: 12,
 								},
@@ -2468,11 +3228,11 @@ window.__ModuleLoader__.load({
 									style: {
 										cursor: batching ? 'default' : 'pointer',
 										fontSize: 12,
-										padding: '4px 10px',
-										borderRadius: 6,
-										border: '1px solid var(--dsw-alias-label-error, #dc2626)',
+										height: 28, lineHeight: '18px', padding: '0 10px',
+										borderRadius: RADIUS_SM,
+										border: `1px solid ${ERROR_COLOR}`,
 										background: 'transparent',
-										color: 'var(--dsw-alias-label-error, #dc2626)',
+										color: ERROR_COLOR,
 										opacity: batching ? 0.5 : 1,
 									},
 								},
@@ -2552,8 +3312,8 @@ window.__ModuleLoader__.load({
 											style: {
 												cursor: 'pointer',
 												fontSize: 12,
-												padding: '4px 10px',
-												borderRadius: 6,
+												height: 28, lineHeight: '18px', padding: '0 10px',
+												borderRadius: RADIUS_SM,
 												border: '1px solid var(--dsw-alias-border-l2, rgba(127,127,127,0.24))',
 												background: 'transparent',
 												color: 'var(--dsw-alias-label-secondary, #8a8f98)',
@@ -2737,6 +3497,38 @@ window.__ModuleLoader__.load({
 						),
 					),
 				'dsh-smart-dl: sidebar downloads entry',
+			);
+
+			// 0.3.0 官方工具卡：按 wire tool name 占据 `tool.call.toolview` 的
+			// key，把会话里的工具调用换成本插件自己的折叠行。`inject` 会等到
+			// ui-tool 声明这个 slot 之后才注册，所以加载顺序不影响。
+			ctx.effect(
+				() =>
+					ctx.slots.inject('tool.call.toolview', () =>
+						ctx.slots.register(
+							{
+								name: 'tool.call.toolview',
+								key: 'smart_download',
+								locale: NS,
+							},
+							SmartDownloadToolRow,
+						),
+					),
+				'dsh-smart-dl: smart_download tool card',
+			);
+			ctx.effect(
+				() =>
+					ctx.slots.inject('tool.call.toolview', () =>
+						ctx.slots.register(
+							{
+								name: 'tool.call.toolview',
+								key: 'download_status',
+								locale: NS,
+							},
+							SmartDownloadStatusToolRow,
+						),
+					),
+				'dsh-smart-dl: download_status tool card',
 			);
 		}
 

@@ -42,11 +42,16 @@ function metaOf(name: string): (args: unknown, value: unknown) => Record<string,
 }
 
 const DOWNLOAD_ARGS = { url: 'https://example.com/releases/tool-1.4.0.zip' }
+/** 跨平台落盘路径：本用例要断言「从路径取 basename」，不能写死 Windows 分隔符。 */
+const OUT_PATH = process.platform === 'win32'
+  ? 'D:\\Downloads\\tool-1.4.0.zip'
+  : '/tmp/tool-1.4.0.zip'
+const OUT_NAME = 'tool-1.4.0.zip'
 
 test('presentationMeta: 单条成功 -> 文件名、路径、大小、方式', () => {
   const meta = metaOf('smart_download')(DOWNLOAD_ARGS, {
     success: true,
-    path: 'D:\\Downloads\\tool-1.4.0.zip',
+    path: OUT_PATH,
     method: 'aria2',
     size: 123456,
     fellback: false,
@@ -56,8 +61,8 @@ test('presentationMeta: 单条成功 -> 文件名、路径、大小、方式', (
   assert.deepEqual(meta, {
     kind: 'download',
     status: 'success',
-    name: 'tool-1.4.0.zip',
-    path: 'D:\\Downloads\\tool-1.4.0.zip',
+    name: OUT_NAME,
+    path: OUT_PATH,
     size: 123456,
     method: 'aria2',
   })
@@ -66,7 +71,7 @@ test('presentationMeta: 单条成功 -> 文件名、路径、大小、方式', (
 test('presentationMeta: 失败与跳过是两种状态，不混成 success=false', () => {
   const failed = metaOf('smart_download')(DOWNLOAD_ARGS, {
     success: false,
-    path: 'D:\\Downloads\\tool-1.4.0.zip',
+    path: OUT_PATH,
     fellback: false,
     requestedUrl: DOWNLOAD_ARGS.url,
     mirrored: false,
@@ -75,7 +80,7 @@ test('presentationMeta: 失败与跳过是两种状态，不混成 success=false
 
   const skipped = metaOf('smart_download')(DOWNLOAD_ARGS, {
     success: true,
-    path: 'D:\\Downloads\\tool-1.4.0.zip',
+    path: OUT_PATH,
     fellback: false,
     skipped: true,
     requestedUrl: DOWNLOAD_ARGS.url,

@@ -3,7 +3,7 @@
 给在本仓库里干活的 agent 的交接说明。**不随 npm 包发布**（`package.json` 的 `files`
 只列了 dist / 指定的 docs / README / CHANGELOG / LICENSE）。
 
-最后更新：2026-11-24（2.0.0 发布完成之后）。
+最后更新：2026-12-14（2.1.0 发布完成之后）。
 
 ---
 
@@ -11,15 +11,19 @@
 
 | 项 | 值 |
 | --- | --- |
-| 分支 | 2.0.0 的发布提交是 `efcdbdc`；`main` 头在它之后还有 docs 提交（`9b2f8a1`、`8cb4a1d`…）。
+| 分支 | 2.1.0 的发布提交是 `d1e9fb3`；`main` 头在它之后还有 docs 提交（本次发版后的状态同步）。
   **main 头 ≠ 发布 tag 指向的提交，属正常**，docs-only 提交不需要为新版本重新打 tag |
-| 发布 tag | `v2.0.0`（轻量 tag）**指向 `efcdbdc`** |
-| npm | `@leisureyu/dsh-smart-dl@2.0.0` 已发布，`dist-tags.latest` = `2.0.0` |
-| GitHub Release | `v2.0.0` 已建（2026-11-23），target `main`、无附件；**这一步不在 CI 里**，见第 4 节 |
+| 发布 tag | `v2.1.0`（轻量 tag）**指向 `d1e9fb3`** |
+| npm | `@leisureyu/dsh-smart-dl@2.1.0` 已发布，`dist-tags.latest` = `2.1.0` |
+| GitHub Release | `v2.1.0` 已建（2026-12-14），target `main`、无附件、正文为
+  `docs/RELEASE-2.1.0.md`；**这一步不在 CI 里**，见第 4 节 |
 | 6 个二进制子包 | 仍是 1.37.x（各自独立版本号，早已发布；发布时会按“已存在”跳过，正常） |
 
-2.0.0 的 tag 最初打在 `8be7b78`（那次 tag 流水线在 Test 步骤红了、什么都没发出去），
-后来被 `git tag -f` 移到修复后的 `efcdbdc` 并强推，重跑发布成功。
+2.1.0 的 tag 最初打在 `d201a77`，tag 流水线在 Test 步骤发现新用例写死了 Windows
+路径（Linux 上 `path.basename` 会把整条反斜杠路径当成文件名），修成跨平台断言后
+`git tag -f v2.1.0 d1e9fb3` 并直连强推，重跑发布成功。**2.0.0 的 tag 也曾因
+Test 失败从 `8be7b78` 移到 `efcdbdc`**，同一类教训：tag 推送前先在 Linux 上跑
+全量，Windows 绿不等于 CI 绿。
 
 **不要做的事**
 

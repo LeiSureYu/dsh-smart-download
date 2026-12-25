@@ -2267,6 +2267,107 @@ test('管理器：remote.session 不可用时，降级到服务端 op:reveal（�
   }
 })
 
+/**
+ * 装配一个带自定义 remote 桩的插件实例，返回 main slot 的注入面。
+ * 专门用来验证 0.4.0 的 remote 命名空间解析顺序（ctx.get 优先，ctx.remote 兜底）。
+ */
+function mountMainInjectWithCtx(extra: {
+  get?: (name: string) => unknown
+  remote?: Record<string, unknown>
+}): { reveal: (outPath: string) => Promise<unknown> } {
+  const spec = getSpec()
+  const react = makeReact(createRig())
+  const slots = new Map<string, CapturedSlot>()
+  const ctx = {
+    locale: { register: () => () => undefined },
+    slots: {
+      inject: (slotName: string, fn: () => unknown) => {
+        const produced = fn() as Generator<unknown, void, unknown>
+        const steps: unknown[] =
+          produced && typeof (produced as Generator)[Symbol.iterator] === 'function'
+            ? [...(produced as Generator<unknown, void, unknown>)]
+            : [produced]
+        for (const step of steps) {
+          const registered = step as {
+            options: { name: string; id: string; inject?: () => Record<string, unknown> }
+            component: CapturedSlot['component']
+          }
+          const injected = registered.options.inject ? registered.options.inject() : {}
+          slots.set(registered.options.name, {
+            slotName,
+            id: registered.options.id,
+            inject: injected,
+            component: registered.component,
+          })
+        }
+        return () => undefined
+      },
+      register: (options: unknown, component: CapturedSlot['component']) => ({ options, component }),
+    },
+    effect: (fn: () => unknown) => {
+      fn()
+      return () => undefined
+    },
+    connection: { rpc: { call: () => Promise.resolve({ ok: true }) } },
+    layout: { selectPanel: () => undefined },
+    ...(extra.get ? { get: extra.get } : {}),
+    remote: extra.remote ?? {},
+  }
+  const mod = spec.factory((name) => {
+    if (name === 'react') return react
+    throw new Error(`unexpected require: ${name}`)
+  }) as { apply: (ctx: unknown) => void }
+  mod.apply(ctx)
+  const main = slots.get(MAIN_SLOT)
+  assert.ok(main, 'main 页面必须已注册')
+  return main.inject as { reveal: (outPath: string) => Promise<unknown> }
+}
+
+test('管理器（DSH 0.4.0）：优先用 ctx.get("remote:desktopFiles").open 做原生 reveal', async () => {
+  const calls: unknown[] = []
+  let legacyCalled = false
+  const inject = mountMainInjectWithCtx({
+    get: (name) =>
+      name === 'remote:desktopFiles'
+        ? { open: (request: unknown) => { calls.push(request); return Promise.resolve({ ok: true, value: { opened: true } }) } }
+        : undefined,
+    remote: {
+      session: {
+        openWorkspacePath: () => {
+          legacyCalled = true
+          return Promise.resolve({ ok: true })
+        },
+      },
+    },
+  })
+  const result = await inject.reveal('D:\\Downloads\\report.pdf')
+  assert.deepEqual(calls, [{ path: 'D:\\Downloads\\report.pdf', action: 'reveal' }])
+  assert.equal(legacyCalled, false, '0.4.0 下不应再依赖已被移除的 remote.session.openWorkspacePath')
+  assert.deepEqual(result, { ok: true, value: { opened: true } })
+})
+
+test('管理器（DSH 0.4.0）：desktopFiles 不可用时回落到 legacy openWorkspacePath，再不行返回 ok:false', async () => {
+  const legacyCalls: unknown[] = []
+  const withLegacy = mountMainInjectWithCtx({
+    remote: {
+      session: {
+        openWorkspacePath: (request: unknown) => {
+          legacyCalls.push(request)
+          return Promise.resolve({ ok: true })
+        },
+      },
+    },
+  })
+  assert.deepEqual(await withLegacy.reveal('D:\\Downloads\\a.zip'), { ok: true })
+  assert.deepEqual(legacyCalls, [{ path: 'D:\\Downloads\\a.zip', action: 'reveal' }])
+
+  const noRemote = mountMainInjectWithCtx({
+    get: () => undefined,
+    remote: { session: {} },
+  })
+  assert.deepEqual(await noRemote.reveal('D:\\Downloads\\b.zip'), { ok: false })
+})
+
 /* ---------------- 视觉打磨：进度条 / 状态色点 / presence 徽标 / 空状态引导 ---------------- */
 
 test('管理器（视觉）：行内有进度条，宽度等于该任务的百分比', async () => {

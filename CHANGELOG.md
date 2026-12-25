@@ -11,6 +11,41 @@
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-25
+
+**适配 DSH 0.4.0（0.4.0-alpha.1）：兼容范围扩到 0.4.x；「在文件夹中显示」改用
+0.4.0 的 `remote:desktopFiles.open({ action: 'reveal' })`，并保留 0.3 的
+`remote.session.openWorkspacePath` 与服务端 `op:'reveal'` 两级降级；客户端
+manifest 补齐 desktopFiles 命名空间所在的包声明。0.2.x / 0.3.x 继续支持。**
+
+**DSH 0.4.0 support (0.4.0-alpha.1): compatibility ranges now include 0.4.x;
+"show in folder" now uses 0.4.0's `remote:desktopFiles.open({ action: 'reveal' })`
+with the 0.3 `remote.session.openWorkspacePath` and server-side `op:'reveal'`
+fallbacks preserved; the client manifest now declares the package that mounts the
+desktopFiles namespace. 0.2.x and 0.3.x remain supported.**
+
+### 修复 / Fixed
+
+- **0.4.0 移除 `remote.session.openWorkspacePath`**：原生 reveal 改由
+  `remote:desktopFiles.open({ path, action: 'reveal' })` 承担。客户端新增
+  `optionalRemote`，先经 `ctx.get('remote:desktopFiles')` 取可选命名空间
+  （不放进必需的 `inject` 数组，避免老宿主上插件被挂起），失败再回落到 0.3 的
+  `remote.session.openWorkspacePath`，仍不可用则继续走服务端 `op:'reveal'`。
+- **客户端 manifest 补齐 `@deepseek-ai/dsh-api-workspace-files`**：
+  `remote:desktopFiles` 由该包的客户端模块挂载，不声明就可能拿不到命名空间。
+- **兼容声明扩到 0.4 分支**：`engines.dsh` 与 5 个 `@deepseek-ai/dsh*` peer 追加
+  `>=0.4.0-alpha.1 <0.5.0-0`，同时保留 0.1.7 / 0.1.8 / 0.2.x / 0.3.x 各段。
+- **开发依赖对齐 0.4.0**：`@deepseek-ai/dsh-tools` → `0.4.0-alpha.1`，
+  `@deepseek-ai/cordis` → `~4.2.2-alpha.3`，在 0.4.0 类型定义下重新构建 dist。
+
+### 测试 / Tests
+
+- `test/compat-manifest.test.ts`：运行时覆盖加入 `0.4.0-alpha.1`；peer 范围用例
+  覆盖 `0.4.0-alpha.1` / `0.4.0` / `0.4.5` 并断言拒绝 `0.5.0-0`；manifest 注入
+  断言加入 `@deepseek-ai/dsh-api-workspace-files`。
+- `test/client.test.ts`：新增 0.4.0 `ctx.get('remote:desktopFiles')` 优先 reveal
+  用例，以及 desktopFiles 缺失 → legacy session → `{ ok:false }` 的回退顺序用例。
+
 ## [2.1.0] - 2026-12-14
 
 **适配 DSH 0.3.0（0.3.0-rc.1）：版本声明扩到 0.3.x，服务端新增

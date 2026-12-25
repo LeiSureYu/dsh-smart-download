@@ -179,7 +179,7 @@ aria2 是用户自行安装、非本项目分发的二进制**，项目不校验
 | Node.js | `>=22.0.0`（`engines.node`） | 用到 `AbortSignal.any` 与 `AbortSignal.timeout`，二者在 Node 22 才齐全。探测层与取消路径都依赖它们，低版本会直接抛错。 |
 | `@deepseek-ai/cordis` | peerDependency，可选 | 插件按 host 提供的 `Context`（`ctx.tools.register` / `ctx.inject`）工作。 |
 | `@deepseek-ai/dsh-tools` | peerDependency，可选 | 提供 `defineTool`。 |
-| DSH 运行时 | **0.3.0-rc.1 起已适配；0.1.7-rc.1 起验证，0.2.x 全系继续支持** | `peerDependencies` 同时声明 `>=0.2.0-rc.1 <0.3.0-0` 与 `>=0.3.0-rc.1 <0.4.0-0`；0.2.0 起这份声明被真正强制，见下节。 |
+| DSH 运行时 | **0.4.0 起已适配（含 0.4.0-alpha.1）；0.3.x 与 0.2.x 全系继续支持，0.1.7-rc.1 起验证** | `peerDependencies` 同时声明 0.2.x / 0.3.x / 0.4.x 预发布分支（`>=0.4.0-alpha.1 <0.5.0-0`）；0.2.0 起这份声明被真正强制，见下节。 |
 | `@deepseek-ai/dsh-client-connection` | peerDependency，可选 | 仅进度面板用；缺失时 `registerStatusRpc` 静默跳过。 |
 | `@deepseek-ai/dsh-client-locale` | peerDependency，可选 | 面板双语文案（zh / en）。 |
 | `@deepseek-ai/dsh-client-ui-slots` | peerDependency，可选 | 面板挂载到 `shell.overlay`。 |
@@ -199,10 +199,10 @@ DSH 系的包**只发布预发布版本**（`0.1.7-rc.1` 这种）。npm 的常�
 现在的写法是显式列出允许的预发布分支：
 
 ```
-">=0.1.7-rc.1 <0.1.8-0 || >=0.1.8-rc.1 <0.2.0-0 || >=0.2.0-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0"
+"@deepseek-ai/dsh-tools": ">=0.1.7-rc.1 <0.1.8-0 || >=0.1.8-rc.1 <0.2.0-0 || >=0.2.0-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0"
 ```
 
-**这是需要维护的**：DSH 每开一个新的预发布分支（下一个是 `0.4.0-rc.*`），
+**这是需要维护的**：DSH 每开一个新的预发布分支（下一个是 `0.5.0-*`），
 这份范围就要同步追加一段 `||`，否则用户的 harness 升到该分支后会被**拒绝**（见下节）。
 改动点只有 `package.json` 的 `peerDependencies`（5 个 `@deepseek-ai/dsh*` 条目与
 `engines.dsh` 必须同步）。
@@ -245,7 +245,8 @@ dsh plugin --profile <profile> revoke-version <包@版本> --dsh-version <精确
 | `1.1.0` ~ `1.4.6` | ✅ 通过 | 已发布版本 |
 | `1.5.0` | ✅ 通过 | 当前版本 |
 | `2.0.0` | ✅ 通过 | 最后一个只声明 0.2 分支的版本 |
-| `2.1.0` | ✅ 通过 | 同时覆盖 0.2.x 与 0.3.x（本次 0.3.0 适配版） |
+| `2.1.0` | ✅ 通过 | 同时覆盖 0.2.x 与 0.3.x（0.3.0 适配版） |
+| `2.2.0` | ✅ 通过 | 同时覆盖 0.2.x / 0.3.x / 0.4.x（本次 0.4.0 适配版） |
 
 因此 0.4.0 的用户升级后即可恢复；0.4.1 ~ 1.0.1 的用户在 0.2.0 上本来就能用，
 升级到 1.5.0 可拿到通用摘要校验、`ifExists`、磁盘预检、服务器文件名与 `PATH` aria2 支持。
@@ -275,6 +276,27 @@ dsh plugin --profile <profile> revoke-version <包@版本> --dsh-version <精确
 **测试侧同步**：0.3.0 把 `validateJsonSchemaValue` 收进了
 `@deepseek-ai/dsh-tools` 的公共入口（`lib/types/json-schema.js` 只剩 `.d.ts`），
 `test/execute.test.ts` 改为从包根导入，不再按文件路径解析。
+
+### 0.4.0 适配面：desktopFiles reveal 与 Cordis 服务键
+
+0.4.0（首个公开预发布为 `0.4.0-alpha.1`）对插件有两处实质影响，2.2.0 一并处理，
+同时保留 0.2 / 0.3 的回退链：
+
+1. **`remote.session.openWorkspacePath` 已移除**：「在文件夹中显示」的原生路径改到
+   `remote:desktopFiles` 命名空间的 `open({ path, action: 'reveal' })`（宿主由
+   `dsh-api-workspace-files` 提供）。客户端现在优先用 `ctx.get('remote:desktopFiles')`
+   取这个命名空间（可选服务，不放进必需的 `inject` 数组，老宿主不会因此停用插件），
+   调 `open({ path, action: 'reveal' })`；失败或不存在时再回落到 0.3 的
+   `remote.session.openWorkspacePath`，最后再回落到服务端 `op:'reveal'`。
+   manifest 的 `dsh.client.inject` 同步补了 `@deepseek-ai/dsh-api-workspace-files`。
+2. **Cordis 关联服务键名分隔符由 `.` 改为 `:`**：0.4.0 的 cordis 兼容旧的
+   `remote.session` 写法（内部归一化为 `remote:session`），所以客户端现有的 `inject`
+   数组无需改动；新代码解析可选命名空间时使用 `ctx.get('remote:desktopFiles')` 的
+   新键名。`ctx.on/once` 需要 `EventOptions` 对象的变更与工具执行器 Native/PTC
+   注册表调整不影响本插件（插件只用 `ctx.tools.register(defineTool(...))`，0.4.0 中
+   该接口保持不变）。
+3. **兼容性声明**：`engines.dsh` 与 5 个 `@deepseek-ai/dsh*` peer 追加
+   `>=0.4.0-alpha.1 <0.5.0-0`，并保留 0.2 / 0.3 分支——老用户不会被收窄。
 
 ### 包管理器要求
 
@@ -335,16 +357,19 @@ allowBuilds:
 | `@deepseek-ai/dsh-client-locale` | 中英文案 | 界面只剩键名 |
 | `@deepseek-ai/dsh-client-connection` | `/api` 载体（`connection.rpc.call`） | 拉不到进度 |
 | `@deepseek-ai/dsh-client-ui-layout` | `ctx.layout.selectPanel`（面板开合） | 点入口打不开面板 |
-| `@deepseek-ai/dsh-api-gateway`、`@deepseek-ai/dsh-api-remotes`、`@deepseek-ai/dsh-api-session-controller` | `ctx.remote.session`（「在文件夹中显示」的**首选**路径） | **自动降级到服务端实现**，功能照常 |
+| `@deepseek-ai/dsh-api-gateway`、`@deepseek-ai/dsh-api-remotes`、`@deepseek-ai/dsh-api-session-controller` | `ctx.remote.session`（≤0.3 的原生 reveal 首选路径） | **自动降级到服务端实现**，功能照常 |
+| `@deepseek-ai/dsh-api-workspace-files` | `remote:desktopFiles.open({ path, action: 'reveal' })`（0.4.0 的「在文件夹中显示」首选路径） | **自动降级到服务端实现**，功能照常 |
 
 **光在代码里写 `inject: ['remote.session']` 不够** —— manifest 才决定插件拿不拿得到这些
 命名空间。这是 1.4.0 踩过的坑：清单漏声明时 `ctx.remote.session` 恒为 `undefined`，
 而代码里的 `inject` 数组看不出任何问题。
 
-**`remote.session` 不是必需的**：实测这份 `desktop` profile 下即使清单补齐也拿不到它，
-所以「在文件夹中显示」实现了**两条路径** —— 优先 `remote.session`（原生「选中文件」），
-不可用时由服务端（`op:'reveal'`）起宿主进程打开（Windows `explorer.exe /select,`、
-macOS `open -R`、Linux `xdg-open`）。缺这个服务只会少一点原生贴合度。
+**`remote.session` 不是必需的**：实测这份 `desktop` profile 下即使清单补齐也拿不到
+`openWorkspacePath`（0.4.0 已把它移除），所以「在文件夹中显示」实现了**三条路径** ——
+0.4.0 优先 `remote:desktopFiles.open`（原生「选中文件」），≤0.3 用
+`remote.session.openWorkspacePath`，都不可用时由服务端（`op:'reveal'`）起宿主进程打开
+（Windows `explorer.exe /select,`、macOS `open -R`、Linux `xdg-open`）。缺这些服务
+只会少一点原生贴合度。
 
 ## 运行时依赖（`1.7.0` 起）
 

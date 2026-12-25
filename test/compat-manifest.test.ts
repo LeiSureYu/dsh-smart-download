@@ -46,6 +46,9 @@ const RUNTIME_0_2_0 = '0.2.0-rc.2'
 /** 0.3.0 的运行时版本；0.3 分支必须与 0.2 并行保留。 */
 const RUNTIME_0_3_0 = '0.3.0-rc.1'
 
+/** DSH 0.4.0 桌面版当前报告的运行时版本；0.4 分支起始于 alpha.1。 */
+const RUNTIME_0_4_0 = '0.4.0-alpha.1'
+
 type Parsed = { nums: [number, number, number]; pre: string[] }
 
 function parse(v: string): Parsed {
@@ -145,6 +148,11 @@ test('compat: engines.dsh 声明了兼容范围（纯声明，不参与前置检
     true,
     `engines.dsh 未覆盖 ${RUNTIME_0_3_0}：${range}`,
   )
+  assert.equal(
+    satisfies(RUNTIME_0_4_0, range),
+    true,
+    `engines.dsh 未覆盖 ${RUNTIME_0_4_0}：${range}`,
+  )
 })
 
 test('compat: 每个 @deepseek-ai/dsh* peer 范围都放行 0.2.0-rc.2', () => {
@@ -166,7 +174,7 @@ test('compat: 每个 @deepseek-ai/dsh* peer 范围都放行 0.2.0-rc.2', () => {
   }
 })
 
-test('compat: peer 范围同时覆盖 0.1.7 / 0.1.8 / 0.2.x / 0.3.x 四个分支', () => {
+test('compat: peer 范围同时覆盖 0.1.7 / 0.1.8 / 0.2.x / 0.3.x / 0.4.x 五个分支', () => {
   const peers = pkg.peerDependencies ?? {}
   const dshPeers = Object.entries(peers).filter(([name]) =>
     name.startsWith('@deepseek-ai/dsh-'),
@@ -180,13 +188,16 @@ test('compat: peer 范围同时覆盖 0.1.7 / 0.1.8 / 0.2.x / 0.3.x 四个分支
     '0.3.0-rc.1',
     '0.3.0',
     '0.3.5',
+    '0.4.0-alpha.1',
+    '0.4.0',
+    '0.4.5',
   ]
   for (const [name, range] of dshPeers) {
     for (const v of cases) {
       assert.equal(satisfies(v, range), true, `${name} 未覆盖 ${v}：${range}`)
     }
     // 下个预发布分支必须是明确排除的，否则「不兼容」这件事被无意中承诺掉了
-    assert.equal(satisfies('0.4.0-0', range), false, `${name} 意外放行 0.4.0-0`)
+    assert.equal(satisfies('0.5.0-0', range), false, `${name} 意外放行 0.5.0-0`)
   }
 })
 
@@ -209,6 +220,9 @@ test('compat: 客户端清单只用平台基线，不额外声明 external', () 
     '@deepseek-ai/dsh-api-gateway',
     '@deepseek-ai/dsh-api-remotes',
     '@deepseek-ai/dsh-api-session-controller',
+    // 0.4.0 的「在文件夹中显示」走 remote:desktopFiles（open action reveal），
+    // 该命名空间由 workspace-files 的客户端模块挂载
+    '@deepseek-ai/dsh-api-workspace-files',
     // ctx.layout.selectPanel（面板开合）
     '@deepseek-ai/dsh-client-ui-layout',
   ]) {

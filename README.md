@@ -166,7 +166,7 @@ smart_download(url, …)
 | 项目 | 要求 |
 | --- | --- |
 | Node.js | ≥ 22 |
-| DSH | **0.3.0-rc.1 起已适配**；0.2.x 全系（含桌面版）与 0.1.7-rc.1 起的旧版同样支持；安装/版本要求见 [COMPATIBILITY.md](./docs/COMPATIBILITY.md) |
+| DSH | **0.4.0 起已适配（含 0.4.0-alpha.1）**；0.3.x、0.2.x 全系（含桌面版）与 0.1.7-rc.1 起的旧版同样支持；安装/版本要求见 [COMPATIBILITY.md](./docs/COMPATIBILITY.md) |
 
 ## 常见问题
 

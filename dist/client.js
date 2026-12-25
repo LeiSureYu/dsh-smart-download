@@ -392,19 +392,53 @@ window.__ModuleLoader__.load({
 		/**
 		 * Required services (cordis fiber inject).
 		 *
-		 * `remote.session` is what makes "show in folder" possible: it carries
+		 * `remote.session` is kept for hosts up to DSH 0.3.x: there it carries
 		 * `openWorkspacePath({ path, action: 'reveal' })`, which the Host maps to
 		 * `explorer.exe /select,<file>` on Windows, `open -R` on macOS and
-		 * `xdg-open <dir>` on Linux. It is a **service** dependency (the same
-		 * mechanism `slots` / `locale` / `connection` already use), not a module
-		 * whitelist entry — several official client plugins declare it verbatim.
+		 * `xdg-open <dir>` on Linux.
+		 *
+		 * DSH 0.4.0 removed `openWorkspacePath` from the session namespace and
+		 * moved native reveal to the `desktopFiles` Remote namespace:
+		 * `remote:desktopFiles.open({ path, action: 'reveal' })`. That namespace
+		 * is optional, so it is resolved through `ctx.get` instead of being put
+		 * in `inject` — a hard dependency would park this plugin on older hosts
+		 * that do not register it.
 		 *
 		 * `layout` is what opens/closes the panel (`selectPanel(id)`).
 		 *
-		 * Both are read defensively at the call site: a profile without them
-		 * degrades to "no reveal button" / "no panel", never to a crash.
+		 * All of them are read defensively at the call site: a profile without
+		 * them degrades to "no reveal button" / "no panel", never to a crash.
 		 */
 		const inject = ['slots', 'locale', 'connection', 'remote.session', 'layout'];
+
+		/**
+		 * Resolve an optional Remote namespace without requiring it in `inject`.
+		 *
+		 * 0.4.0 registers namespaces as colon-separated Cordis services
+		 * (`remote:desktopFiles`), while older shells expose the same object on
+		 * `ctx.remote.<name>`. `ctx.get` reads a service without an inject
+		 * requirement; both paths are guarded so a missing service or a host
+		 * that blocks undeclared access degrades to `undefined`.
+		 *
+		 * @param ctx - client root context.
+		 * @param name - Remote namespace name (`desktopFiles` / `session`).
+		 * @returns the namespace service, or undefined when unavailable.
+		 */
+		function optionalRemote(ctx, name) {
+			try {
+				if (typeof ctx.get === 'function') {
+					const service = ctx.get('remote:' + name);
+					if (service) return service;
+				}
+			} catch {
+				// Fall through to the legacy property path.
+			}
+			try {
+				return ctx.remote ? ctx.remote[name] : undefined;
+			} catch {
+				return undefined;
+			}
+		}
 
 		/** Statuses rendered as a live bar; the rest are receipts. */
 		function isLive(task, now) {
@@ -2879,20 +2913,21 @@ window.__ModuleLoader__.load({
 				const verdict = panelStore_PresenceOf(state.presence, task.id);
 				const outPath = verdict.outPath !== '' ? verdict.outPath : task.outPath;
 				if (typeof outPath !== 'string' || outPath === '') return;
-				// ① 首选宿主能力：remote.session 可用时它最贴合（原生「选中文件」）。
+				// ① 首选宿主能力：remote:desktopFiles（0.4.0）或 remote.session
+				// （≤0.3）可用时由宿主原生定位（选中文件）。
 				try {
 					const result = await reveal(outPath);
-					// `reveal` 在「没有 remote.session」「抛错」「宿主拒绝」三种情况下都是
-					// **返回 { ok:false }** 而不是抛异常 —— 只看 try/catch 会让「点了没反应」
-					// 变成静默失败。
+					// `reveal` 在「没有命名空间」「方法已移除」「抛错」「宿主拒绝」
+					// 四种情况下都是 **返回 { ok:false }** 而不是抛异常 ——
+					// 只看 try/catch 会让「点了没反应」变成静默失败。
 					if (result && result.ok !== false) return;
 				} catch {
 					// 落到 ②
 				}
 				// ② 降级：让**宿主进程**去开文件管理器（服务端 op:'reveal'）。
-				// 这份 profile 下 ctx.remote.session 拿不到（实测一直 undefined），
-				// 而服务端能起子进程（explorer /select, 等），路径仍只来自插件自己的
-				// 记录并走同一套校验，所以安全性和 ① 一样。
+				// 0.4.0 已从 remote.session 移除 openWorkspacePath，若 desktopFiles
+				// 也不可用，服务端仍能起子进程（explorer /select, 等），路径只来自
+				// 插件自己的记录并走同一套校验，所以安全性和 ① 一样。
 				try {
 					const result = await manage({ op: 'reveal', taskId: task.id });
 					const value = result && result.ok ? result.value : null;
@@ -3426,10 +3461,21 @@ window.__ModuleLoader__.load({
 				return result;
 				},
 				reveal: async (outPath) => {
-					// Read defensively: `remote.session` is declared in `inject`, but a
-					// profile without the session controller must degrade to "nothing
-					// happened" rather than take the page down.
-					const session = ctx.remote && ctx.remote.session;
+					// DSH 0.4.0: native reveal lives on the optional `desktopFiles`
+					// Remote namespace (`open({ path, action: 'reveal' })`).
+					const desktopFiles = optionalRemote(ctx, 'desktopFiles');
+					if (desktopFiles && typeof desktopFiles.open === 'function') {
+						try {
+							const result = await desktopFiles.open({ path: outPath, action: 'reveal' });
+							if (result && result.ok !== false) return result;
+						} catch {
+							// Fall through to the legacy route below.
+						}
+					}
+					// DSH <= 0.3: `remote.session.openWorkspacePath`.
+					// 0.4.0 removed this method, so absence is expected there and
+					// the caller falls back to the Host-side `op:'reveal'`.
+					const session = optionalRemote(ctx, 'session');
 					if (!session || typeof session.openWorkspacePath !== 'function') return { ok: false };
 					try {
 						return await session.openWorkspacePath({ path: outPath, action: 'reveal' });

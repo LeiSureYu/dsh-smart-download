@@ -157,7 +157,7 @@ Every skip, fallback and failure states its reason in the result and progress â€
 | Item | Requirement |
 | --- | --- |
 | Node.js | â‰¥ 22 |
-| DSH | **Works with 0.3.0-rc.1 and later**, plus all 0.2.x releases (desktop included) and versions from 0.1.7-rc.1; see [COMPATIBILITY.md](./docs/COMPATIBILITY.md) |
+| DSH | **Works with 0.4.0 and later (including 0.4.0-alpha.1)**, plus 0.3.x, all 0.2.x releases (desktop included) and versions from 0.1.7-rc.1; see [COMPATIBILITY.md](./docs/COMPATIBILITY.md) |
 
 ## FAQ
 

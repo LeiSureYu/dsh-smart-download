@@ -3,7 +3,7 @@
 给在本仓库里干活的 agent 的交接说明。**不随 npm 包发布**（`package.json` 的 `files`
 只列了 dist / 指定的 docs / README / CHANGELOG / LICENSE）。
 
-最后更新：2026-12-14（2.1.0 发布完成之后）。
+最后更新：2026-12-25（2.2.0 发布完成之后）。
 
 ---
 
@@ -11,13 +11,20 @@
 
 | 项 | 值 |
 | --- | --- |
-| 分支 | 2.1.0 的发布提交是 `d1e9fb3`；`main` 头在它之后还有 docs 提交（本次发版后的状态同步）。
+| 分支 | 2.2.0 的发布提交是 `0f49555`；`main` 头在它之后还有 docs 提交（本次发版后的状态同步）。
   **main 头 ≠ 发布 tag 指向的提交，属正常**，docs-only 提交不需要为新版本重新打 tag |
-| 发布 tag | `v2.1.0`（轻量 tag）**指向 `d1e9fb3`** |
-| npm | `@leisureyu/dsh-smart-dl@2.1.0` 已发布，`dist-tags.latest` = `2.1.0` |
-| GitHub Release | `v2.1.0` 已建（2026-12-14），target `main`、无附件、正文为
-  `docs/RELEASE-2.1.0.md`；**这一步不在 CI 里**，见第 4 节 |
+| 发布 tag | `v2.2.0`（轻量 tag）**指向 `0f49555`** |
+| npm | `@leisureyu/dsh-smart-dl@2.2.0` 已发布（2026-12-25），`dist-tags.latest` = `2.2.0` |
+| GitHub Release | `v2.2.0` 已建（2026-12-25），target `main`、无附件、正文为
+  `docs/RELEASE-2.2.0.md`；**这一步不在 CI 里**，见第 4 节 |
 | 6 个二进制子包 | 仍是 1.37.x（各自独立版本号，早已发布；发布时会按“已存在”跳过，正常） |
+
+2.2.0 适配 DSH 0.4.0（0.4.0-alpha.1）：`engines.dsh` 与 5 个 `@deepseek-ai/dsh*` peer
+追加 `>=0.4.0-alpha.1 <0.5.0-0`；客户端原生 reveal 优先走
+`ctx.get('remote:desktopFiles').open({ path, action: 'reveal' })`（0.4.0 移除了
+`remote.session.openWorkspacePath`），失败回落 0.3 的 `openWorkspacePath` 与服务端
+`op:'reveal'`；manifest 的 `dsh.client.inject` 补了
+`@deepseek-ai/dsh-api-workspace-files`。2.1.0 的发布提交是 `d1e9fb3`（tag `v2.1.0`）。
 
 2.1.0 的 tag 最初打在 `d201a77`，tag 流水线在 Test 步骤发现新用例写死了 Windows
 路径（Linux 上 `path.basename` 会把整条反斜杠路径当成文件名），修成跨平台断言后
